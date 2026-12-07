@@ -45,6 +45,7 @@ const eventColorToGoogleColorId: Record<EventColor, string> = {
   gray: "7",
 };
 
+/** Check whether a string is an absolute HTTP or HTTPS URL. */
 const isHttpUrl = (value?: string): boolean => {
   if (!value) return false;
   try {
@@ -55,9 +56,11 @@ const isHttpUrl = (value?: string): boolean => {
   }
 };
 
+/** Find a meeting link in the Google event's conferencing data or location. */
 const extractMeetingLink = (gEvent: any): string | undefined => {
   if (gEvent?.hangoutLink) return gEvent.hangoutLink;
   const entryPoint = gEvent?.conferenceData?.entryPoints?.find(
+    // Find the first conference entry point with a URI.
     (entry: any) => entry?.uri,
   );
   if (entryPoint?.uri) return entryPoint.uri;
@@ -65,6 +68,7 @@ const extractMeetingLink = (gEvent: any): string | undefined => {
   return undefined;
 };
 
+/** Convert a Google organizer or creator to the local event-person shape. */
 const mapPerson = (person?: any): EventPerson | undefined => {
   if (!person) return undefined;
   const mapped: EventPerson = {
@@ -76,11 +80,12 @@ const mapPerson = (person?: any): EventPerson | undefined => {
   return mapped;
 };
 
+/** Convert Google attendee records into the calendar's attendee model. */
 const mapAttendees = (attendees?: any[]): EventAttendee[] | undefined => {
   if (!attendees || attendees.length === 0) return undefined;
   return attendees
-    .filter((attendee) => attendee?.email)
-    .map((attendee) => ({
+    .filter(/* Drop attendees that have no email address. */ (attendee) => attendee?.email)
+    .map(/* Normalize the attendee's name, response, and optional status. */ (attendee) => ({
       email: attendee.email,
       name: attendee.displayName,
       responseStatus: attendee.responseStatus,
@@ -182,13 +187,14 @@ const withRetry = async <T,>(
     return await fn();
   } catch (err) {
     if (retries > 0) {
-      await new Promise((resolve) => setTimeout(resolve, delay));
+      await new Promise(/* Pause before retrying the request. */ (resolve) => setTimeout(resolve, delay));
       return withRetry(fn, retries - 1, delay * 2);
     }
     throw err;
   }
 };
 
+/** Synchronize local calendar state and queued changes with Google Calendar. */
 export function GoogleCalendarSync() {
   const { isAuthenticated, isLoading } = useGoogleAuth();
   const [, setEvents] = useAtom(eventsAtom);
@@ -206,11 +212,13 @@ export function GoogleCalendarSync() {
   // Use a ref for pendingDeletes inside the fetch effect to avoid
   // re-triggering the entire fetch cycle on every delete.
   const pendingDeletesRef = useRef(pendingDeletes);
+  // Keep the in-flight sync logic up to date on pending deletions.
   useEffect(() => {
     pendingDeletesRef.current = pendingDeletes;
   }, [pendingDeletes]);
 
   // Map a Google Event to our local CalendarEvent format
+  /** Convert a Google event to the local model, reusing an existing local ID when available. */
   const mapGoogleToLocal = useCallback(
     (gEvent: any, existingId?: string): CalendarEvent | null => {
       const start = gEvent.start?.dateTime || gEvent.start?.date;
@@ -249,6 +257,7 @@ export function GoogleCalendarSync() {
   useEffect(() => {
     if (!isAuthenticated || isLoading) return;
 
+    /** Fetch and reconcile recent and upcoming events from Google Calendar. */
     const fetchGoogleEvents = async () => {
       try {
         // Fetch from 7 weeks ago to capture recent history
@@ -278,6 +287,7 @@ export function GoogleCalendarSync() {
 
         // Build a map of recurring master events (those with recurrence[] set)
         const recurringMasters = new Map<string, any>();
+        // Index the recurring series by their Google event IDs.
         recurringItems.forEach((item: any) => {
           if (item.recurrence) {
             recurringMasters.set(item.id, item);
@@ -287,6 +297,7 @@ export function GoogleCalendarSync() {
         // From single events, keep only non-recurring ones (no recurringEventId).
         // Recurring events will be expanded locally from their masters.
         const nonRecurringSingles = singleItems.filter(
+          // Exclude expanded occurrences already represented by a recurring master.
           (gEvent: any) => !gEvent.recurringEventId,
         );
 
@@ -296,22 +307,24 @@ export function GoogleCalendarSync() {
           ...recurringMasters.values(),
         ];
 
-        const googleIdsInResponse = new Set(googleEvents.map((g) => g.id));
+        const googleIdsInResponse = new Set(googleEvents.map(/* Index the Google event IDs for reconciliation. */ (g) => g.id));
 
         // Read from ref to avoid dep-cycle
         const currentPendingDeletes = pendingDeletesRef.current;
 
+        // Merge the remote response with local events and pending changes.
         setEvents((currentEvents) => {
           const existingGoogleIdMap = new Map(
             currentEvents
-              .filter((e) => e.googleEventId)
-              .map((e) => [e.googleEventId!, e]),
+              .filter(/* Keep the local events that are already linked to Google. */ (e) => e.googleEventId)
+              .map(/* Index an existing local event by its Google ID. */ (e) => [e.googleEventId!, e]),
           );
 
           const resolvedEvents: CalendarEvent[] = [];
           let hasChanges = false;
 
           // 1. Process events coming from Google
+          // Reconcile a Google event with its local counterpart unless deletion is pending.
           googleEvents.forEach((gEvent) => {
             // Skip if we just deleted this in our local session
             if (currentPendingDeletes.includes(gEvent.id)) return;
@@ -346,6 +359,7 @@ export function GoogleCalendarSync() {
           });
 
           // 2. Process local events that aren't in the Google response
+          // Preserve local events that still belong in the merged calendar.
           currentEvents.forEach((localEvent) => {
             if (!localEvent.googleEventId) {
               resolvedEvents.push(localEvent);
@@ -360,7 +374,7 @@ export function GoogleCalendarSync() {
         // Cleanup pendingDeletes: if an ID is in pendingDeletes but NOT in the Google response,
         // it means the deletion has been confirmed by Google.
         setPendingDeletes((prev) => {
-          const next = prev.filter((id) => googleIdsInResponse.has(id));
+          const next = prev.filter(/* Keep deletion markers for events Google still returns. */ (id) => googleIdsInResponse.has(id));
           return next.length === prev.length ? prev : next;
         });
       } catch (err) {
@@ -375,7 +389,7 @@ export function GoogleCalendarSync() {
     // Auto-sync every 60 seconds
     const intervalId = setInterval(fetchGoogleEvents, 60000);
 
-    return () => clearInterval(intervalId);
+    return /* Stop polling Google Calendar during cleanup. */ () => clearInterval(intervalId);
   }, [
     isAuthenticated,
     isLoading,
@@ -384,6 +398,7 @@ export function GoogleCalendarSync() {
     setPendingDeletes,
   ]);
 
+  /** Create the Google event and record the returned metadata locally. */
   const handleEventCreated = useCallback(
     async (action: CalendarAction) => {
       const { event } = action.payload as any;
@@ -403,7 +418,7 @@ export function GoogleCalendarSync() {
         }
 
         if (event.attendees && event.attendees.length > 0) {
-          resource.attendees = event.attendees.map((attendee) => ({
+          resource.attendees = event.attendees.map(/* Convert local attendees to the Google Calendar request format. */ (attendee) => ({
             email: attendee.email,
             displayName: attendee.name,
             responseStatus: attendee.responseStatus,
@@ -425,7 +440,7 @@ export function GoogleCalendarSync() {
           resource.recurrence = [toRRuleString(event.recurrence)];
         }
 
-        const response = await withRetry(() =>
+        const response = await withRetry(/* Insert the event, requesting conference data when the user asked for a meeting link. */ () =>
           gapi.client.calendar.events.insert({
             calendarId: "primary",
             resource,
@@ -433,8 +448,9 @@ export function GoogleCalendarSync() {
           }),
         );
 
+        // Update the local copy with the response from Google.
         setEvents((prev) =>
-          prev.map((e) =>
+          prev.map(/* Attach the Google ID and conference information to the newly created event. */ (e) =>
             e.id === event.id
               ? {
                   ...e,
@@ -456,6 +472,7 @@ export function GoogleCalendarSync() {
         // Update action history so undo/redo work correctly with Google Calendar
         setActionHistory((prev) =>
           prev.map((a) => {
+            // Update the matching create action so it refers to the synchronized event.
             if (a.type === "ADD_EVENT" && a.payload.event.id === event.id) {
               return {
                 ...a,
@@ -472,6 +489,7 @@ export function GoogleCalendarSync() {
         // Also update redo stack in case the user undid this while it was still syncing
         setRedoStack((prev) =>
           prev.map((a) => {
+            // Update the matching create action so it refers to the synchronized event.
             if (a.type === "ADD_EVENT" && a.payload.event.id === event.id) {
               return {
                 ...a,
@@ -498,6 +516,7 @@ export function GoogleCalendarSync() {
     [propagateGoogleEventIdToQueue, setActionHistory, setEvents, setRedoStack],
   );
 
+  /** Patch a local edit to the corresponding Google event. */
   const handleEventUpdated = useCallback(async (action: CalendarAction) => {
     const { after } = action.payload as any;
     if (!after.googleEventId) return;
@@ -517,7 +536,7 @@ export function GoogleCalendarSync() {
       }
 
       if (after.attendees && after.attendees.length > 0) {
-        resource.attendees = after.attendees.map((attendee) => ({
+        resource.attendees = after.attendees.map(/* Convert local attendees to the Google Calendar request format. */ (attendee) => ({
           email: attendee.email,
           displayName: attendee.name,
           responseStatus: attendee.responseStatus,
@@ -533,7 +552,7 @@ export function GoogleCalendarSync() {
         resource.recurrence = [];
       }
 
-      await withRetry(() =>
+      await withRetry(/* Send the changed fields to the primary Google calendar. */ () =>
         gapi.client.calendar.events.patch({
           calendarId: "primary",
           eventId: after.googleEventId,
@@ -547,6 +566,7 @@ export function GoogleCalendarSync() {
     }
   }, []);
 
+  /** Delete the corresponding Google event when it has been synchronized. */
   const handleEventDeleted = useCallback(async (action: CalendarAction) => {
     const { event } = action.payload as any;
     if (!event.googleEventId) return;
@@ -567,6 +587,7 @@ export function GoogleCalendarSync() {
   useEffect(() => {
     if (!isAuthenticated || actionQueue.length === 0) return;
 
+    /** Apply one queued action and report whether it can be removed from the queue. */
     const processAction = async (action: CalendarAction): Promise<boolean> => {
       if (action.source === "system") return true;
 
@@ -582,6 +603,7 @@ export function GoogleCalendarSync() {
           case "DELETE_EVENT": {
             const event = action.payload.event;
             if (event.googleEventId) {
+              // Mark this Google event as pending deletion once.
               setPendingDeletes((prev) =>
                 prev.includes(event.googleEventId!)
                   ? prev
@@ -602,6 +624,7 @@ export function GoogleCalendarSync() {
       }
     };
 
+    /** Drain queued actions in batches and schedule a retry for failures. */
     const drainQueue = async () => {
       // Take all queued actions and clear the queue immediately
       const batch = [...actionQueue];
@@ -619,9 +642,10 @@ export function GoogleCalendarSync() {
       for (let i = 0; i < batch.length; i += CONCURRENCY) {
         const chunk = batch.slice(i, i + CONCURRENCY);
         const results = await Promise.allSettled(
-          chunk.map((action) => processAction(action)),
+          chunk.map(/* Start syncing this action with Google. */ (action) => processAction(action)),
         );
 
+        // Collect failed actions so they can be retried.
         results.forEach((result, idx) => {
           if (
             result.status === "rejected" ||
@@ -635,7 +659,9 @@ export function GoogleCalendarSync() {
       // Re-queue failures for retry
       if (failed.length > 0) {
         queueRetryTimeoutRef.current = setTimeout(() => {
+          // Requeue failed actions after the retry delay.
           queueRetryTimeoutRef.current = null;
+          // Prepend failed actions to any changes queued in the meantime.
           setActionQueue((prev) => [...failed, ...prev]);
         }, 2000);
       }
@@ -644,6 +670,7 @@ export function GoogleCalendarSync() {
     drainQueue();
 
     return () => {
+      // Cancel the pending retry during effect cleanup.
       if (queueRetryTimeoutRef.current) {
         clearTimeout(queueRetryTimeoutRef.current);
         queueRetryTimeoutRef.current = null;

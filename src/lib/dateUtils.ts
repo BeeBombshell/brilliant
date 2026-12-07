@@ -38,7 +38,7 @@ export function isSameCalendarDay(date1: Date | string, date2: Date | string): b
  * Returns array of 7 days starting from weekStart
  */
 export function getWeekDays(weekStart: Date): Date[] {
-  return Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
+  return Array.from({ length: 7 }, /* Add this day's offset to the start of the week. */ (_, i) => addDays(weekStart, i));
 }
 
 /**
@@ -75,7 +75,7 @@ function advanceDate(date: Date, frequency: RecurrenceRule["frequency"], interva
  */
 function matchesByDay(date: Date, byDay: string[]): boolean {
   const dow = date.getDay(); // 0=Sun … 6=Sat
-  return byDay.some(d => DAY_MAP[d.toUpperCase()] === dow);
+  return byDay.some(/* Match the date's weekday to an allowed recurrence code. */ d => DAY_MAP[d.toUpperCase()] === dow);
 }
 
 /**
@@ -177,5 +177,5 @@ export function expandAllRecurringEvents(
   rangeStart: Date,
   rangeEnd: Date,
 ): CalendarEvent[] {
-  return events.flatMap(event => expandRecurringEvent(event, rangeStart, rangeEnd));
+  return events.flatMap(/* Return the concrete occurrences for one event in the requested date window. */ event => expandRecurringEvent(event, rangeStart, rangeEnd));
 }

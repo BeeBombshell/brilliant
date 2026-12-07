@@ -20,11 +20,13 @@ import { GoogleLoginScreen } from "@/components/auth/GoogleLoginScreen";
 import { SessionExpiredDialog } from "@/components/auth/SessionExpiredDialog";
 import Home from "./pages/Home";
 
+/** Route to the loading screen, sign-in, or calendar based on authentication state. */
 function AppContent() {
   const { isAuthenticated, isLoading } = useGoogleAuth();
 
   const [, setEvents] = useAtom(eventsAtom);
 
+  // Clear calendar events when the Google session ends.
   useEffect(() => {
     if (!isAuthenticated) {
       setEvents([]);
@@ -46,6 +48,7 @@ function AppContent() {
   return <AppWithTambo />;
 }
 
+/** Provide Google authentication to the application. */
 export function App() {
   return (
     <GoogleAuthProvider>
@@ -56,6 +59,7 @@ export function App() {
 
 export default App;
 
+/** Configure Tambo with the signed-in user and current calendar context. */
 function AppWithTambo() {
   const { user } = useGoogleAuth();
   const expandedEvents = useAtomValue(expandedEventsAtom);
@@ -71,11 +75,13 @@ function AppWithTambo() {
       components={tamboComponents}
       tools={tamboTools}
       contextHelpers={{
+        /** Tell Tambo the current time in UTC and in the user's time zone. */
         userTimeContext: () => ({
           nowIso: new Date().toISOString(),
           nowLocal: new Date().toLocaleString(),
           timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
         }),
+        /** Describe the active calendar view and date range to Tambo. */
         calendarViewContext: () => {
           const weekOpts = { weekStartsOn: 0 as const };
 
@@ -103,6 +109,7 @@ function AppWithTambo() {
             description: `The user is currently ${rangeDescription} in their calendar. Use this as the default time range if the user refers to "this week", "today", "this month", or "what I'm looking at".`,
           };
         },
+        /** Summarize events in the visible date range for Tambo. */
         upcomingEventsContext: () => {
           const now = new Date();
 
@@ -143,12 +150,13 @@ function AppWithTambo() {
 
           const visibleEvents = expandedEvents
             .filter((e) => {
+              // Keep events whose time spans intersect the visible range.
               const s = new Date(e.startDate);
               const d = new Date(e.endDate);
               return s <= viewEnd && d >= viewStart;
             })
             .slice(0, 30)
-            .map((e) => ({
+            .map(/* Serialize the event details available to Tambo. */ (e) => ({
               id: e.id,
               title: e.title,
               startDate: e.startDate,
@@ -164,7 +172,7 @@ function AppWithTambo() {
             currentTime: now.toISOString(),
             description:
               visibleEvents.length > 0
-                ? `There are ${visibleEvents.length} events visible on the calendar: ${visibleEvents.map((e) => `"${e.title}" (id: ${e.id})`).join(", ")}. Use the event IDs with calendar tools to update or delete events.`
+                ? `There are ${visibleEvents.length} events visible on the calendar: ${visibleEvents.map(/* Include the event ID in the summary. */ (e) => `"${e.title}" (id: ${e.id})`).join(", ")}. Use the event IDs with calendar tools to update or delete events.`
                 : "No events visible on the current calendar view.",
           };
         },

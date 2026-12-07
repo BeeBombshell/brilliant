@@ -74,6 +74,7 @@ const ResizablePanel = React.forwardRef<HTMLDivElement, ResizablePanelProps>(
     const isResizing = React.useRef(false);
     const lastUpdateRef = React.useRef(0);
 
+    // Set the initial panel width from the browser viewport.
     React.useEffect(() => {
       if (typeof window === "undefined") return;
 
@@ -82,6 +83,7 @@ const ResizablePanel = React.forwardRef<HTMLDivElement, ResizablePanelProps>(
       setWidth(initialWidth);
     }, []);
 
+    /** Throttle drag updates and schedule panel resizing for the next frame. */
     const handleMouseMove = React.useCallback(
       (e: MouseEvent) => {
         if (!isResizing.current) return;
@@ -92,6 +94,7 @@ const ResizablePanel = React.forwardRef<HTMLDivElement, ResizablePanelProps>(
 
         const windowWidth = window.innerWidth;
 
+        // Calculate and apply a bounded width based on the panel's side.
         requestAnimationFrame(() => {
           let newWidth;
           if (isLeftPanel) {
@@ -149,6 +152,7 @@ const ResizablePanel = React.forwardRef<HTMLDivElement, ResizablePanelProps>(
             isLeftPanel ? "right-0" : "left-0",
           )}
           onMouseDown={(e) => {
+            // Start resizing and install temporary drag listeners.
             e.preventDefault();
             isResizing.current = true;
             document.body.style.cursor = "ew-resize";
@@ -157,6 +161,7 @@ const ResizablePanel = React.forwardRef<HTMLDivElement, ResizablePanelProps>(
             document.addEventListener(
               "mouseup",
               () => {
+                // Finish resizing and restore normal cursor and selection behavior.
                 isResizing.current = false;
                 document.body.style.cursor = "";
                 document.body.style.userSelect = "";

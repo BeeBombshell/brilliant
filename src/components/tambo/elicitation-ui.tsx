@@ -47,7 +47,7 @@ const BooleanField: React.FC<FieldProps> = ({
         <button
           type="button"
           autoFocus={autoFocus}
-          onClick={() => onChange(true)}
+          onClick={/* Choose the affirmative value. */ () => onChange(true)}
           className={cn(
             "flex-1 px-4 py-2 rounded-lg border transition-colors",
             boolValue === true
@@ -59,7 +59,7 @@ const BooleanField: React.FC<FieldProps> = ({
         </button>
         <button
           type="button"
-          onClick={() => onChange(false)}
+          onClick={/* Choose the negative value. */ () => onChange(false)}
           className={cn(
             "flex-1 px-4 py-2 rounded-lg border transition-colors",
             boolValue === false
@@ -100,12 +100,12 @@ const EnumField: React.FC<FieldProps> = ({
         {required && <span className="text-destructive ml-1">*</span>}
       </label>
       <div className="flex flex-wrap gap-2">
-        {options.map((option, index) => (
+        {options.map(/* Render a choice and give the first option initial focus when requested. */ (option, index) => (
           <button
             key={option}
             type="button"
             autoFocus={autoFocus && index === 0}
-            onClick={() => onChange(option)}
+            onClick={/* Select this schema-defined value. */ () => onChange(option)}
             className={cn(
               "px-4 py-2 rounded-lg border transition-colors",
               stringValue === option
@@ -172,7 +172,7 @@ const StringField: React.FC<FieldProps> = ({
         type={inputType}
         autoFocus={autoFocus}
         value={stringValue}
-        onChange={(e) => onChange(e.target.value)}
+        onChange={/* Pass the input's current text value to the field handler. */ (e) => onChange(e.target.value)}
         className={cn(
           "w-full px-3 py-2 rounded-lg border bg-background text-foreground focus:outline-none focus:ring-2",
           hasError
@@ -229,6 +229,7 @@ const NumberField: React.FC<FieldProps> = ({
         autoFocus={autoFocus}
         value={numberValue ?? ""}
         onChange={(e) => {
+          // Report the parsed number or an unset value for blank and invalid input.
           const { value, valueAsNumber } = e.currentTarget;
           onChange(
             value === "" || Number.isNaN(valueAsNumber)
@@ -449,16 +450,20 @@ export const ElicitationUI: React.FC<ElicitationUIProps> = ({
   className,
 }) => {
   const singleEntry = isSingleEntryMode(request);
+  /** Get the named properties from the request's schema. */
   const fields = useMemo(
     () => Object.entries(request.requestedSchema.properties),
     [request.requestedSchema.properties],
   );
+  /** Resolve which schema properties are required. */
   const requiredFields = useMemo(
     () => request.requestedSchema.required ?? [],
     [request.requestedSchema.required],
   );
   const [formData, setFormData] = useState<Record<string, unknown>>(() => {
+    // Seed form values from the defaults supplied in the schema.
     const initial: Record<string, unknown> = {};
+    // Copy the schema default when the field defines one.
     fields.forEach(([name, schema]) => {
       if (schema.default !== undefined) {
         initial[name] = schema.default;
@@ -470,26 +475,31 @@ export const ElicitationUI: React.FC<ElicitationUIProps> = ({
   // Initialize form data with defaults
   const [touchedFields, setTouchedFields] = useState<Set<string>>(new Set());
 
+  /** Store a field edit and mark it as touched for validation feedback. */
   const handleFieldChange = (name: string, value: unknown) => {
+    // Merge the changed value into the current form data.
     setFormData((prev) => ({ ...prev, [name]: value }));
     // Mark field as touched so we can show validation errors
     setTouchedFields((prev) => new Set(prev).add(name));
   };
 
+  /** Submit valid form data or reveal validation errors on all fields. */
   const handleAccept = () => {
     // Check if valid before submitting
     if (!isValid) {
       // Mark all fields as touched to show validation errors
-      setTouchedFields(new Set(fields.map(([name]) => name)));
+      setTouchedFields(new Set(fields.map(/* Collect the field names to mark as touched. */ ([name]) => name)));
       return;
     }
     onResponse({ action: "accept", content: formData });
   };
 
+  /** Send a decline response to the elicitation request. */
   const handleDecline = () => {
     onResponse({ action: "decline" });
   };
 
+  /** Send a cancel response to the elicitation request. */
   const handleCancel = () => {
     onResponse({ action: "cancel" });
   };
@@ -535,7 +545,7 @@ export const ElicitationUI: React.FC<ElicitationUIProps> = ({
           name={fieldName}
           schema={fieldSchema}
           value={formData[fieldName]}
-          onChange={(value) => handleSingleEntryChange(fieldName, value)}
+          onChange={/* Submit the selected single-entry value immediately. */ (value) => handleSingleEntryChange(fieldName, value)}
           required={requiredFields.includes(fieldName)}
           autoFocus
           validationError={validationError}
@@ -573,6 +583,7 @@ export const ElicitationUI: React.FC<ElicitationUIProps> = ({
       </div>
       <div className="space-y-3">
         {fields.map(([name, schema], index) => {
+          // Render one field and reveal its error after it has been touched.
           const validationError = touchedFields.has(name)
             ? getValidationError(
                 formData[name],
@@ -587,7 +598,7 @@ export const ElicitationUI: React.FC<ElicitationUIProps> = ({
               name={name}
               schema={schema}
               value={formData[name]}
-              onChange={(value) => handleFieldChange(name, value)}
+              onChange={/* Update this field's value and touched state. */ (value) => handleFieldChange(name, value)}
               required={requiredFields.includes(name)}
               autoFocus={index === 0}
               validationError={validationError}

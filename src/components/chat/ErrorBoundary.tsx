@@ -17,15 +17,18 @@ interface State {
 }
 
 export class ErrorBoundary extends Component<Props, State> {
+    /** Initialize the boundary in its normal rendering state. */
     constructor(props: Props) {
         super(props);
         this.state = { hasError: false, error: null };
     }
 
+    /** Switch the boundary into its fallback state after a render error. */
     static getDerivedStateFromError(error: Error): State {
         return { hasError: true, error };
     }
 
+    /** Report a caught render error to the caller or browser console. */
     componentDidCatch(error: Error, errorInfo: React.ErrorInfo) {
         if (!this.props.onError) {
             console.error("ErrorBoundary caught an error:", error, errorInfo);
@@ -34,10 +37,12 @@ export class ErrorBoundary extends Component<Props, State> {
     }
 
     handleReset = () => {
+        // Clear the error state and notify the caller that a retry was requested.
         this.setState({ hasError: false, error: null });
         this.props.onReset?.();
     };
 
+    /** Render the children or the configured fallback after an error. */
     render() {
         if (this.state.hasError) {
             if (this.props.fallback) {

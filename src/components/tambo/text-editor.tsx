@@ -132,6 +132,7 @@ interface SuggestionRef<T extends SuggestionItem> {
   setState: (update: Partial<SuggestionState<T>>) => void;
 }
 
+/** Translate the editor cursor rectangle into suggestion popup coordinates. */
 function getPositionFromClientRect(
   clientRect?: (() => DOMRect | null) | null,
 ): { top: number; left: number; lineHeight: number } | null {
@@ -150,6 +151,7 @@ interface SuggestionPopoverProps<T extends SuggestionItem> {
   monoSecondary?: boolean;
 }
 
+/** Render and position the editor's suggestion menu without stealing focus. */
 function SuggestionPopover<T extends SuggestionItem>({
   state,
   onClose,
@@ -164,7 +166,7 @@ function SuggestionPopover<T extends SuggestionItem>({
   return (
     <Popover.Root
       open={state.isOpen}
-      onOpenChange={(open) => !open && onClose()}
+      onOpenChange={/* Notify the editor when the menu closes. */ (open) => !open && onClose()}
     >
       <Popover.Anchor asChild>
         <div
@@ -183,9 +185,10 @@ function SuggestionPopover<T extends SuggestionItem>({
         align="start"
         sideOffset={sideOffset}
         className="z-50 w-96 rounded-md border bg-popover p-0 shadow-md animate-in fade-in-0 zoom-in-95"
-        onOpenAutoFocus={(e) => e.preventDefault()}
-        onCloseAutoFocus={(e) => e.preventDefault()}
+        onOpenAutoFocus={/* Keep focus in the editor when the popup changes state. */ (e) => e.preventDefault()}
+        onCloseAutoFocus={/* Keep focus in the editor when the popup changes state. */ (e) => e.preventDefault()}
         onEscapeKeyDown={(e) => {
+          // Handle Escape without letting the popover move editor focus.
           e.preventDefault();
           onClose();
         }}
@@ -196,7 +199,7 @@ function SuggestionPopover<T extends SuggestionItem>({
           </div>
         ) : (
           <div className="flex flex-col gap-0.5 p-1">
-            {state.items.map((item, index) => (
+            {state.items.map(/* Render a suggestion with its label and selected styling. */ (item, index) => (
               <button
                 key={item.id}
                 type="button"
@@ -206,7 +209,7 @@ function SuggestionPopover<T extends SuggestionItem>({
                   index === state.selectedIndex &&
                   "bg-accent text-accent-foreground",
                 )}
-                onClick={() => state.command?.(item)}
+                onClick={/* Run the editor command for the clicked item. */ () => state.command?.(item)}
               >
                 {item.icon ?? defaultIcon}
                 <div className="flex-1 min-w-0">
@@ -229,9 +232,11 @@ function SuggestionPopover<T extends SuggestionItem>({
   );
 }
 
+/** Check whether the document already contains a mention with this label. */
 function checkMentionExists(editor: Editor, label: string): boolean {
   if (!editor.state?.doc) return false;
   let exists = false;
+  // Look for a mention node carrying the candidate label.
   editor.state.doc.descendants((node) => {
     if (node.type.name === "mention") {
       const mentionLabel = node.attrs.label as string;
@@ -245,6 +250,7 @@ function checkMentionExists(editor: Editor, label: string): boolean {
   return exists;
 }
 
+/** Configure the editor's at-sign resource suggestion behavior. */
 function createResourceMentionConfig(
   onSearchChange: (query: string) => void,
   onSelect: (item: ResourceItem) => void,
@@ -252,24 +258,29 @@ function createResourceMentionConfig(
 ): Omit<SuggestionOptions, "editor"> {
   return {
     char: "@",
+    /** Forward the query to the external resource provider. */
     items: ({ query }) => {
       onSearchChange(query);
       return [];
     },
 
+    /** Build the lifecycle handlers for the resource suggestion menu. */
     render: () => {
+      /** Bind the TipTap insertion command to the resource selection callback. */
       const createWrapCommand =
         (
           editor: Editor,
           tiptapCommand: (attrs: { id: string; label: string }) => void,
         ) =>
           (item: ResourceItem) => {
+            // Insert the resource mention unless it is already present.
             if (checkMentionExists(editor, item.name)) return;
             tiptapCommand({ id: item.id, label: item.name });
             onSelect(item);
           };
 
       return {
+        /** Open the resource menu at the cursor with an insertion command. */
         onStart: (props) => {
           getStateRef().setState({
             isOpen: true,
@@ -278,6 +289,7 @@ function createResourceMentionConfig(
             command: createWrapCommand(props.editor, props.command),
           });
         },
+        /** Refresh the resource menu position and insertion command as the query changes. */
         onUpdate: (props) => {
           getStateRef().setState({
             position: getPositionFromClientRect(props.clientRect),
@@ -285,11 +297,13 @@ function createResourceMentionConfig(
             selectedIndex: 0,
           });
         },
+        /** Handle resource-menu navigation keys while the menu is open. */
         onKeyDown: ({ event }) => {
           const { state, setState } = getStateRef();
           if (!state.isOpen) return false;
 
           const handlers: Record<string, () => boolean> = {
+            /** Move to the previous suggestion, wrapping at the top of the list. */
             ArrowUp: () => {
               if (state.items.length === 0) return false;
               setState({
@@ -299,6 +313,7 @@ function createResourceMentionConfig(
               });
               return true;
             },
+            /** Move to the next suggestion, wrapping at the bottom of the list. */
             ArrowDown: () => {
               if (state.items.length === 0) return false;
               setState({
@@ -306,6 +321,7 @@ function createResourceMentionConfig(
               });
               return true;
             },
+            /** Run the command for the currently highlighted item. */
             Enter: () => {
               const item = state.items[state.selectedIndex];
               if (item && state.command) {
@@ -314,6 +330,7 @@ function createResourceMentionConfig(
               }
               return false;
             },
+            /** Close the suggestion menu in response to Escape. */
             Escape: () => {
               setState({ isOpen: false });
               return true;
@@ -327,6 +344,7 @@ function createResourceMentionConfig(
           }
           return false;
         },
+        /** Close the popup when TipTap exits suggestion mode. */
         onExit: () => {
           getStateRef().setState({ isOpen: false });
         },
@@ -335,6 +353,7 @@ function createResourceMentionConfig(
   };
 }
 
+/** Create a TipTap extension for finding prompts with a slash command. */
 function createPromptCommandExtension(
   onSearchChange: (query: string) => void,
   onSelect: (item: PromptItem) => void,
@@ -343,11 +362,13 @@ function createPromptCommandExtension(
   return Extension.create({
     name: "promptCommand",
 
+    /** Register the editor plugin that handles slash-triggered suggestions. */
     addProseMirrorPlugins() {
       return [
         Suggestion({
           editor: this.editor,
           char: "/",
+          /** Ask for matching prompts only while the editor contains a slash query. */
           items: ({ query, editor }) => {
             const editorValue = editor.getText().replace("/", "").trim();
             if (editorValue.length > 0) {
@@ -357,12 +378,15 @@ function createPromptCommandExtension(
             onSearchChange(query);
             return [];
           },
+          /** Build the handlers that coordinate TipTap with the prompt menu. */
           render: () => {
             let createCommand: ((item: PromptItem) => void) | null = null;
 
             return {
+              /** Open the prompt menu and bind its initial selection command. */
               onStart: (props) => {
                 createCommand = (item: PromptItem) => {
+                  // Remove the slash query from the document before selecting the prompt.
                   props.editor.commands.deleteRange({
                     from: props.range.from,
                     to: props.range.to,
@@ -376,8 +400,10 @@ function createPromptCommandExtension(
                   command: createCommand,
                 });
               },
+              /** Refresh the prompt command and cursor position as the query changes. */
               onUpdate: (props) => {
                 createCommand = (item: PromptItem) => {
+                  // Remove the slash query from the document before selecting the prompt.
                   props.editor.commands.deleteRange({
                     from: props.range.from,
                     to: props.range.to,
@@ -390,11 +416,13 @@ function createPromptCommandExtension(
                   selectedIndex: 0,
                 });
               },
+              /** Handle prompt-menu navigation keys while the menu is open. */
               onKeyDown: ({ event }) => {
                 const { state, setState } = getStateRef();
                 if (!state.isOpen) return false;
 
                 const handlers: Record<string, () => boolean> = {
+                  /** Move to the previous suggestion, wrapping at the top of the list. */
                   ArrowUp: () => {
                     if (state.items.length === 0) return false;
                     setState({
@@ -404,6 +432,7 @@ function createPromptCommandExtension(
                     });
                     return true;
                   },
+                  /** Move to the next suggestion, wrapping at the bottom of the list. */
                   ArrowDown: () => {
                     if (state.items.length === 0) return false;
                     setState({
@@ -412,6 +441,7 @@ function createPromptCommandExtension(
                     });
                     return true;
                   },
+                  /** Run the command for the currently highlighted item. */
                   Enter: () => {
                     const item = state.items[state.selectedIndex];
                     if (item && state.command) {
@@ -420,6 +450,7 @@ function createPromptCommandExtension(
                     }
                     return false;
                   },
+                  /** Close the suggestion menu in response to Escape. */
                   Escape: () => {
                     setState({ isOpen: false });
                     return true;
@@ -433,6 +464,7 @@ function createPromptCommandExtension(
                 }
                 return false;
               },
+              /** Close the popup when TipTap exits suggestion mode. */
               onExit: () => {
                 getStateRef().setState({ isOpen: false });
               },
@@ -444,6 +476,7 @@ function createPromptCommandExtension(
   });
 }
 
+/** Serialize the editor text with resource URIs and collect mention labels. */
 function getTextWithResourceURIs(editor: Editor | null): {
   text: string;
   resourceNames: Record<string, string>;
@@ -453,6 +486,7 @@ function getTextWithResourceURIs(editor: Editor | null): {
   let text = "";
   const resourceNames: Record<string, string> = {};
 
+  // Translate mention nodes and gather text from the document.
   editor.state.doc.descendants((node) => {
     if (node.type.name === "mention") {
       const id = node.attrs.id ?? "";
@@ -472,6 +506,7 @@ function getTextWithResourceURIs(editor: Editor | null): {
   return { text, resourceNames };
 }
 
+/** Manage suggestion state and make the latest state accessible to editor callbacks. */
 function useSuggestionState<T extends SuggestionItem>(
   externalItems?: T[],
 ): [SuggestionState<T>, React.MutableRefObject<SuggestionRef<T>>] {
@@ -483,18 +518,23 @@ function useSuggestionState<T extends SuggestionItem>(
     command: null,
   });
 
+  /** Apply a partial update to the current suggestion state. */
   const setState = React.useCallback((update: Partial<SuggestionState<T>>) => {
+    // Merge the changed suggestion properties into the existing state.
     setStateInternal((prev) => ({ ...prev, ...update }));
   }, []);
 
   const stateRef = React.useRef<SuggestionRef<T>>({ state, setState });
 
+  // Keep the imperative state reference synchronized with React state.
   React.useEffect(() => {
     stateRef.current = { state, setState };
   }, [state, setState]);
 
+  // Adopt new external suggestions and keep the selection within their bounds.
   React.useEffect(() => {
     if (externalItems !== undefined) {
+      // Replace the result list and clamp the selected index.
       setStateInternal((prev) => {
         if (prev.items === externalItems) return prev;
         const maxIndex = Math.max(externalItems.length - 1, 0);
@@ -510,6 +550,7 @@ function useSuggestionState<T extends SuggestionItem>(
   return [state, stateRef];
 }
 
+/** Render a TipTap editor with prompt suggestions and MCP resource mentions. */
 export const TextEditor = React.forwardRef<TamboEditor, TextEditorProps>(
   (props, ref) => {
     const {
@@ -545,6 +586,7 @@ export const TextEditor = React.forwardRef<TamboEditor, TextEditorProps>(
       value
     });
 
+    // Keep the editor's long-lived callbacks in sync with current props.
     React.useEffect(() => {
       callbacksRef.current = {
         onSearchResources,
@@ -573,26 +615,31 @@ export const TextEditor = React.forwardRef<TamboEditor, TextEditorProps>(
           suggestion: createResourceMentionConfig(
             onSearchResources,
             onResourceSelect,
+            // Expose the latest resource suggestion state to the editor plugin.
             // eslint-disable-next-line react-hooks/refs
             () => resourceRef.current,
           ),
+          /** Format the displayed resource label with its at-sign prefix. */
           renderLabel: ({ node }) => `@${(node.attrs.label as string) ?? ""}`,
         }),
         createPromptCommandExtension(
           onSearchPrompts,
           onPromptSelect,
+          // Expose the latest prompt suggestion state to the editor plugin.
           // eslint-disable-next-line react-hooks/refs
           () => promptRef.current,
         ),
       ],
       content: value,
       editable: !disabled,
+      /** Send changes to the text and resource mentions back to the message draft. */
       onUpdate: ({ editor: ed }) => {
         const { text, resourceNames } = getTextWithResourceURIs(ed);
         if (text !== callbacksRef.current.value) {
           callbacksRef.current.onChange(text);
         }
         if (onResourceNamesChange) {
+          // Merge the editor's current mention labels into the known resources.
           onResourceNamesChange((prev) => ({ ...prev, ...resourceNames }));
         }
       },
@@ -603,17 +650,20 @@ export const TextEditor = React.forwardRef<TamboEditor, TextEditorProps>(
             className,
           ),
         },
+        /** Stage clipboard images while preserving normal paste when text is present. */
         handlePaste: (_view, event) => {
           const { imageItems, hasText } = getImageItems(event.clipboardData);
           if (imageItems.length === 0) return false;
           if (!hasText) event.preventDefault();
           void (async () => {
+            // Add the clipboard images to the draft in order.
             for (const item of imageItems) {
               await callbacksRef.current.onAddImage?.(item);
             }
           })();
           return !hasText;
         },
+        /** Route Enter to submission when it is not reserved for an open suggestion menu. */
         handleKeyDown: (_view, event) => {
           if (resourceRef.current.state.isOpen || promptRef.current.state.isOpen) return false;
 
@@ -633,24 +683,33 @@ export const TextEditor = React.forwardRef<TamboEditor, TextEditorProps>(
       },
     }, []);
 
-    useImperativeHandle(ref, () => ({
+    useImperativeHandle(ref, /* Expose editing and resource-mention commands to the input controls. */ () => ({
+      /** Focus the editor at the requested position. */
       focus: (pos) => editor?.commands.focus(pos),
+      /** Replace the editor's contents. */
       setContent: (c) => editor?.commands.setContent(c),
+      /** Focus the end of the editor and insert the provided text. */
       appendText: (t) => editor?.chain().focus("end").insertContent(t).run(),
+      /** Read the editor's serialized text and resource labels. */
       getTextWithResourceURIs: () => getTextWithResourceURIs(editor),
+      /** Check whether the document already contains the requested resource ID. */
       hasMention: (id) => {
         if (!editor) return false;
         let exists = false;
+        // Match the ID on a mention node.
         editor.state.doc.descendants(n => {
           if (n.type.name === 'mention' && n.attrs.id === id) { exists = true; return false; }
           return true;
         });
         return exists;
       },
+      /** Insert a resource mention followed by a space at the current caret. */
       insertMention: (id, label) => {
         editor?.chain().focus().insertContent([{ type: "mention", attrs: { id, label } }, { type: "text", text: " " }]).run();
       },
+      /** Enable or disable editing of the document. */
       setEditable: (e) => editor?.setEditable(e),
+      /** Report whether the editor currently has focus. */
       isFocused: () => !!editor?.isFocused,
     }), [editor]);
 
@@ -668,13 +727,13 @@ export const TextEditor = React.forwardRef<TamboEditor, TextEditorProps>(
         <EditorContent editor={editor} />
         <SuggestionPopover
           state={resourceState}
-          onClose={() => resourceRef.current.setState({ isOpen: false })}
+          onClose={/* Close the resource suggestion popup. */ () => resourceRef.current.setState({ isOpen: false })}
           defaultIcon={<CuboidIcon />}
           emptyMessage="No resources found"
         />
         <SuggestionPopover
           state={promptState}
-          onClose={() => promptRef.current.setState({ isOpen: false })}
+          onClose={/* Close the prompt suggestion popup. */ () => promptRef.current.setState({ isOpen: false })}
           defaultIcon={<FileTextIcon />}
           emptyMessage="No prompts found"
         />
@@ -685,6 +744,7 @@ export const TextEditor = React.forwardRef<TamboEditor, TextEditorProps>(
 
 TextEditor.displayName = "TextEditor";
 
+/** Draw the default icon for resource suggestions. */
 function CuboidIcon() {
   return (
     <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="lucide lucide-cuboid">
@@ -695,6 +755,7 @@ function CuboidIcon() {
   );
 }
 
+/** Draw the default icon for prompt suggestions. */
 function FileTextIcon() {
   return (
     <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="lucide lucide-file-text">

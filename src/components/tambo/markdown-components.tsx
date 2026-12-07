@@ -32,6 +32,7 @@ import * as React from "react";
  * @param text - The text to analyze
  * @returns boolean indicating if the text appears to be code
  */
+/** Detect common code syntax before applying syntax highlighting. */
 const looksLikeCode = (text: string): boolean => {
   const codeIndicators = [
     /^import\s+/m,
@@ -46,7 +47,7 @@ const looksLikeCode = (text: string): boolean => {
     /=>/,
     /^export\s+/m,
   ];
-  return codeIndicators.some((pattern) => pattern.test(text));
+  return codeIndicators.some(/* Test the text against this code-pattern heuristic. */ (pattern) => pattern.test(text));
 };
 
 /**
@@ -79,6 +80,7 @@ const CodeHeader = ({
   const [error, setError] = React.useState(false);
   const timeoutRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  /** Copy the code and report the result through the header's status indicator. */
   const copyToClipboard = async () => {
     if (!code) return;
 
@@ -96,9 +98,10 @@ const CodeHeader = ({
       console.error("Failed to copy code to clipboard:", err);
       setError(true);
     }
-    timeoutRef.current = setTimeout(() => setError(false), 2000);
+    timeoutRef.current = setTimeout(/* Reset the clipboard error indicator after its timeout. */ () => setError(false), 2000);
   };
 
+  /** Choose the icon for the current clipboard status. */
   const Icon = React.useMemo(() => {
     if (error) {
       return <X className="size-4 text-red-500" />;
@@ -131,11 +134,13 @@ export const createMarkdownComponents = (): Record<
   string,
   React.ComponentType<any>
 > => ({
+  /** Render code spans and fenced blocks, with highlighting for recognized languages. */
   code: function Code({ className, children, ...props }) {
     const match = /language-(\w+)/.exec(className ?? "");
     const content = String(children).replace(/\n$/, "");
     const deferredContent = React.useDeferredValue(content);
 
+    /** Highlight code for the declared language and fall back on failure. */
     const highlighted = React.useMemo(() => {
       if (!match || !looksLikeCode(deferredContent)) return null;
       try {
@@ -273,7 +278,7 @@ export const createMarkdownComponents = (): Record<
       } else if (Array.isArray(children)) {
         // If children is an array, join string elements
         name = children
-          .map((child) =>
+          .map(/* Convert the rendered mention content into plain text. */ (child) =>
             typeof child === "string" ? child : String(child ?? ""),
           )
           .join("");

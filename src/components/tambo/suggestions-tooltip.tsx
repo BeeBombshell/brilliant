@@ -20,6 +20,7 @@ const TooltipRoot = TooltipPrimitive.Root;
 const TooltipTrigger = TooltipPrimitive.Trigger;
 
 // Content component for tooltip
+/** Apply the shared styles and positioning to the tooltip popup. */
 const TooltipContent = React.forwardRef<
   React.ElementRef<typeof TooltipPrimitive.Content>,
   React.ComponentPropsWithoutRef<typeof TooltipPrimitive.Content>
@@ -49,6 +50,7 @@ interface TooltipProps {
   className?: string;
 }
 
+/** Attach a configurable tooltip to the provided trigger. */
 function Tooltip({
   content,
   children,

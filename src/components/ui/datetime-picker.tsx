@@ -23,6 +23,7 @@ export interface DateTimePickerProps {
     label?: string | null
 }
 
+/** Combine date and time controls into a local date-time input. */
 export function DateTimePicker({
     value,
     onChange,
@@ -32,6 +33,7 @@ export function DateTimePicker({
 }: DateTimePickerProps) {
     const inputId = React.useId()
 
+    /** Convert the incoming value to a usable date or leave the input unset. */
     const date = React.useMemo(() => {
         if (!value) return undefined
         const d = new Date(value)
@@ -40,6 +42,7 @@ export function DateTimePicker({
 
     const [isOpen, setIsOpen] = React.useState(false)
 
+    /** Apply the chosen date while preserving the current hour and minute. */
     const handleDateSelect = (newDate: Date | undefined) => {
         if (!newDate) return
 
@@ -58,6 +61,7 @@ export function DateTimePicker({
         onChange?.(format(updatedDate, "yyyy-MM-dd'T'HH:mm"))
     }
 
+    /** Apply the entered time to the current date or today's date. */
     const handleTimeChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const timeValue = e.target.value // HH:mm
         if (!timeValue) return

@@ -17,13 +17,14 @@ import { IconRefresh } from "@tabler/icons-react";
 export function SessionExpiredDialog() {
     const { sessionExpired, login, clearSessionExpired } = useGoogleAuth();
 
+    /** Dismiss the expired-session prompt and start Google sign-in again. */
     const handleReauthenticate = () => {
         clearSessionExpired();
         login();
     };
 
     return (
-        <AlertDialog open={sessionExpired} onOpenChange={(open) => !open && clearSessionExpired()}>
+        <AlertDialog open={sessionExpired} onOpenChange={/* Clear the expired-session prompt when the dialog closes. */ (open) => !open && clearSessionExpired()}>
             <AlertDialogContent className="max-w-md">
                 <AlertDialogHeader>
                     <AlertDialogTitle className="flex items-center gap-2">

@@ -56,8 +56,10 @@ export function useMergeRefs<Instance>(
 ): null | React.RefCallback<Instance> {
   const cleanupRef = React.useRef<void | (() => void)>(undefined);
 
+  /** Assign the mounted instance to each ref and collect their cleanup callbacks. */
   const refEffect = React.useCallback((instance: Instance | null) => {
     const cleanups = refs.map((ref) => {
+      // Set this ref and return its corresponding cleanup.
       if (ref == null) {
         return;
       }
@@ -68,28 +70,34 @@ export function useMergeRefs<Instance>(
         return typeof refCleanup === "function"
           ? refCleanup
           : () => {
+              // Notify a callback ref of unmount when it supplies no cleanup.
               refCallback(null);
             };
       }
 
       (ref as React.MutableRefObject<Instance | null>).current = instance;
       return () => {
+        // Clear the instance from the object ref.
         (ref as React.MutableRefObject<Instance | null>).current = null;
       };
     });
 
     return () => {
+      // Run all available ref cleanups on detach.
+      // Invoke a ref's cleanup when present.
       cleanups.forEach((refCleanup) => refCleanup?.());
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, refs);
 
   return React.useMemo(() => {
-    if (refs.every((ref) => ref == null)) {
+    // Return a combined ref unless every supplied ref is empty.
+    if (refs.every(/* Check whether this ref was omitted. */ (ref) => ref == null)) {
       return null;
     }
 
     return (value) => {
+      // Detach the previous instance before assigning the new one to all refs.
       if (cleanupRef.current) {
         cleanupRef.current();
         (cleanupRef as React.MutableRefObject<void | (() => void)>).current =
@@ -115,7 +123,9 @@ export function useCanvasDetection(
   const [hasCanvasSpace, setHasCanvasSpace] = useState(false);
   const [canvasIsOnLeft, setCanvasIsOnLeft] = useState(false);
 
+  // Check the canvas layout after mounting and whenever the window resizes.
   useEffect(() => {
+    /** Determine whether the canvas is open and where it sits relative to the component. */
     const checkCanvas = () => {
       const canvas = document.querySelector('[data-canvas-space="true"]');
       setHasCanvasSpace(!!canvas);
@@ -136,6 +146,7 @@ export function useCanvasDetection(
     window.addEventListener("resize", checkCanvas);
 
     return () => {
+      // Cancel the pending check and remove the resize listener.
       clearTimeout(timeoutId);
       window.removeEventListener("resize", checkCanvas);
     };
@@ -278,6 +289,6 @@ export function getMessageImages(
   if (!content) return [];
 
   return content
-    .filter((item) => item?.type === "image_url" && item.image_url?.url)
-    .map((item) => item.image_url!.url!);
+    .filter(/* Keep image items with usable URLs. */ (item) => item?.type === "image_url" && item.image_url?.url)
+    .map(/* Extract the URL from the matching image content item. */ (item) => item.image_url!.url!);
 }

@@ -6,6 +6,7 @@ import { RadioGroup as RadioGroupPrimitive } from "radix-ui"
 import { cn } from "@/lib/utils"
 import { IconCircleFilled } from "@tabler/icons-react"
 
+/** Group radio options that share one selected value. */
 function RadioGroup({
   className,
   ...props
@@ -19,6 +20,7 @@ function RadioGroup({
   )
 }
 
+/** Render a radio option with its checked-state indicator. */
 function RadioGroupItem({
   className,
   ...props

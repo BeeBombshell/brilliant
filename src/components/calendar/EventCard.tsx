@@ -21,6 +21,7 @@ const dotColorClasses: Record<EventColor, string> = {
   gray: "text-slate-600",
 };
 
+/** Render a timed event card with detail appropriate to its available height. */
 export function EventCard({
   event,
   style,
@@ -29,6 +30,7 @@ export function EventCard({
   className,
   durationMinutes,
 }: EventCardProps) {
+  /** Forward the pointer event to the card handler without passing it to the grid. */
   const handlePointerDown = (e: React.PointerEvent<HTMLButtonElement>) => {
     if (onPointerDown) {
       e.stopPropagation();

@@ -2,6 +2,7 @@ import { Button } from "@/components/ui/button";
 import { useGoogleAuth } from "@/contexts/GoogleAuthContext";
 import { IconBrandGoogleFilled } from "@tabler/icons-react";
 
+/** Offer Google sign-in and indicate when authentication is in progress. */
 export function GoogleLoginScreen() {
     const { login, isLoading } = useGoogleAuth();
 

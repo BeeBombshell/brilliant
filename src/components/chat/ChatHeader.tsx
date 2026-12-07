@@ -8,6 +8,7 @@ interface ChatHeaderProps {
   onClose?: () => void;
 }
 
+/** Show the chat title, thread history control, and close button. */
 export function ChatHeader({ threadHistoryMenu, onClose }: ChatHeaderProps) {
   return (
     <div className="flex shrink-0 items-center justify-between border-b px-3 h-[60px] bg-background/50 backdrop-blur-sm">

@@ -2,8 +2,10 @@ import { parseISO } from 'date-fns';
 import type { EventColor } from '@/types/calendar';
 
 export const dateTimeHelpers = {
+  /** Format an ISO timestamp as a local value for date-time inputs. */
   toLocalInputValue(iso: string): string {
     const date = parseISO(iso);
+    /** Pad a numeric date or time component to two digits. */
     const pad = (n: number) => n.toString().padStart(2, '0');
     const yyyy = date.getFullYear();
     const mm = pad(date.getMonth() + 1);
@@ -13,12 +15,14 @@ export const dateTimeHelpers = {
     return `${yyyy}-${mm}-${dd}T${hh}:${min}`;
   },
 
+  /** Parse a local date-time input, returning null when it is empty or invalid. */
   fromLocalInputValue(value: string): Date | null {
     if (!value) return null;
     const date = new Date(value);
     return isNaN(date.getTime()) ? null : date;
   },
 
+  /** Default to a 30-minute duration when the end is at or before the start. */
   ensureValidTimeRange(start: Date, end: Date): { start: Date; end: Date } {
     if (end <= start) {
       return { start, end: new Date(start.getTime() + 30 * 60000) };

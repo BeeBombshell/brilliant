@@ -57,10 +57,12 @@ export const actionHistoryAtom = atom<CalendarAction[]>([]);
 
 export const redoStackAtom = atom<CalendarAction[]>([]);
 
+/** Prepare a short summary of the latest calendar actions. */
 export const actionLogAtom = atom<string[]>(get =>
   get(actionHistoryAtom)
     .slice(-5)
     .map(action => {
+      // Format a recent action and its local timestamp for display.
       const time = new Date(action.timestamp).toLocaleTimeString([], {
         hour: "2-digit",
         minute: "2-digit",

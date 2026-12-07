@@ -93,10 +93,12 @@ export function groupOverlappingEvents(events: CalendarEvent[], day: Date): Even
   const clusters: CalendarEvent[][] = [];
   const eventToCluster = new Map<string, number>();
 
+  // Locate the overlapping clusters and merge them as needed.
   sortedEvents.forEach((event) => {
     // Find all clusters this event overlaps with
     const overlappingClusters = new Set<number>();
 
+    // Identify an existing cluster containing an overlapping event.
     sortedEvents.forEach((other) => {
       if (other.id !== event.id && eventsOverlap(event, other)) {
         const clusterIdx = eventToCluster.get(other.id);
@@ -118,12 +120,13 @@ export function groupOverlappingEvents(events: CalendarEvent[], day: Date): Even
       eventToCluster.set(event.id, clusterIdx);
     } else {
       // Overlaps with multiple clusters - merge them
-      const clusterIndices = Array.from(overlappingClusters).sort((a, b) => a - b);
+      const clusterIndices = Array.from(overlappingClusters).sort(/* Process the cluster indices in ascending order before merging. */ (a, b) => a - b);
       const primaryIdx = clusterIndices[0];
 
       // Merge all clusters into the first one
       clusterIndices.slice(1).reverse().forEach((idx) => {
         clusters[primaryIdx].push(...clusters[idx]);
+        // Point the moved event at its new cluster.
         clusters[idx].forEach((e) => eventToCluster.set(e.id, primaryIdx));
         clusters.splice(idx, 1);
 
@@ -143,6 +146,7 @@ export function groupOverlappingEvents(events: CalendarEvent[], day: Date): Even
   // Now layout each cluster independently
   const columns: EventColumn[] = [];
 
+  // Allocate columns within a cluster, giving a lone event the full width.
   clusters.forEach((cluster) => {
     if (cluster.length === 1) {
       // Single event in cluster - full width
@@ -162,6 +166,7 @@ export function groupOverlappingEvents(events: CalendarEvent[], day: Date): Even
         let placed = false;
         for (const group of clusterGroups) {
           const canPlace = group.every((groupEvent) => {
+            // Check whether the event can start after every event already in this column.
             const groupEnd = parseISO(groupEvent.endDate);
             return eventStart >= groupEnd;
           });
@@ -179,7 +184,9 @@ export function groupOverlappingEvents(events: CalendarEvent[], day: Date): Even
       }
 
       const groupCount = clusterGroups.length;
+      // Convert the group's column index to display coordinates.
       clusterGroups.forEach((group, groupIndex) => {
+        // Add a positioned entry for the event in this overlap column.
         group.forEach((event) => {
           columns.push({
             event,
@@ -257,25 +264,28 @@ export function calculateMonthEventSlots(
   const occupiedPositions: Record<string, boolean[]> = {};
 
   // Initialize occupied positions for each day
+  // Initialize three free display slots for the date.
   eachDayOfInterval({ start: monthStart, end: monthEnd }).forEach((day) => {
     occupiedPositions[startOfDay(day).toISOString()] = [false, false, false];
   });
 
   // Separate multi-day and single-day events
   const multiDayEvents = events.filter(isMultiDayEvent);
-  const singleDayEvents = events.filter((e) => !isMultiDayEvent(e));
+  const singleDayEvents = events.filter(/* Separate single-day events from the multi-day events with slot priority. */ (e) => !isMultiDayEvent(e));
 
   // Sort: multi-day by duration (longer first), single-day by start time
   const sortedEvents = [
     ...multiDayEvents.sort((a, b) => {
+      // Place longer multi-day events first, breaking ties by start time.
       const aDuration = differenceInDays(parseISO(a.endDate), parseISO(a.startDate));
       const bDuration = differenceInDays(parseISO(b.endDate), parseISO(b.startDate));
       return bDuration - aDuration || parseISO(a.startDate).getTime() - parseISO(b.startDate).getTime();
     }),
-    ...singleDayEvents.sort((a, b) => parseISO(a.startDate).getTime() - parseISO(b.startDate).getTime()),
+    ...singleDayEvents.sort(/* Order single-day events by start time. */ (a, b) => parseISO(a.startDate).getTime() - parseISO(b.startDate).getTime()),
   ];
 
   // Allocate positions
+  // Find one display slot that is free across the event's visible days.
   sortedEvents.forEach((event) => {
     const eventStart = parseISO(event.startDate);
     const eventEnd = parseISO(event.endDate);
@@ -290,6 +300,7 @@ export function calculateMonthEventSlots(
     for (let i = 0; i < 3; i++) {
       if (
         eventDays.every((day) => {
+          // Check that the proposed slot is available on this date.
           const dayPositions = occupiedPositions[startOfDay(day).toISOString()];
           return dayPositions && !dayPositions[i];
         })
@@ -301,6 +312,7 @@ export function calculateMonthEventSlots(
 
     // Mark position as occupied
     if (position !== -1) {
+      // Reserve the assigned slot on this date.
       eventDays.forEach((day) => {
         const dayKey = startOfDay(day).toISOString();
         occupiedPositions[dayKey][position] = true;

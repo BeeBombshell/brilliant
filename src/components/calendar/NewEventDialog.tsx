@@ -23,6 +23,7 @@ import type { EventColor, RecurrenceRule } from "@/types/calendar";
 import { useGoogleAuth } from "@/contexts/GoogleAuthContext";
 import { IconClock, IconEdit, IconFileText, IconPalette, IconRepeat } from "@tabler/icons-react";
 
+/** Collect the details for a new calendar event based on the current draft. */
 export function NewEventDialog() {
   const [draft, setDraft] = useAtom(newEventDraftAtom);
   const { addEvent } = useCalendarActions();
@@ -33,6 +34,7 @@ export function NewEventDialog() {
   const { user } = useGoogleAuth();
   const [meetingLinkRequested, setMeetingLinkRequested] = useState(false);
 
+  // Initialize the form from a new calendar draft and reset event options.
   useEffect(() => {
     if (draft) {
       form.setTitle("");
@@ -54,8 +56,10 @@ export function NewEventDialog() {
 
   if (!draft) return null;
 
+  /** Clear the draft to close the creation dialog. */
   const handleClose = () => setDraft(null);
 
+  /** Extend the event across the requested number of days. */
   const handleMakeMultiDay = (days: number) => {
     if (!form.startInput) {
       return;
@@ -72,6 +76,7 @@ export function NewEventDialog() {
     form.setEndInput(newEndInput);
   };
 
+  /** Snap the event start and end to the selected day's boundaries. */
   const handleMakeAllDay = () => {
     if (!form.startInput) return;
     const start = dateTimeHelpers.fromLocalInputValue(form.startInput);
@@ -84,6 +89,7 @@ export function NewEventDialog() {
     form.setEndInput(dateTimeHelpers.toLocalInputValue(formatISO(dayEnd)));
   };
 
+  /** Validate and add the event with its recurrence and meeting preferences. */
   const handleCreate = () => {
     const data = form.validateAndGetData();
     if (!data) return;
@@ -111,7 +117,7 @@ export function NewEventDialog() {
   };
 
   return (
-    <AlertDialog open={open} onOpenChange={openValue => !openValue && handleClose()}>
+    <AlertDialog open={open} onOpenChange={/* Run the dialog's cleanup when it closes. */ openValue => !openValue && handleClose()}>
       <AlertDialogContent className="max-w-2xl">
         <AlertDialogHeader>
           <AlertDialogTitle className="text-xl">Create New Event</AlertDialogTitle>
@@ -126,6 +132,7 @@ export function NewEventDialog() {
               autoFocus
               value={form.title}
               onChange={event => {
+                // Update the title and clear stale validation feedback.
                 form.setTitle(event.target.value);
                 if (form.titleError) form.setTitleError("");
               }}
@@ -146,7 +153,7 @@ export function NewEventDialog() {
             <Textarea
               rows={3}
               value={form.description}
-              onChange={event => form.setDescription(event.target.value)}
+              onChange={/* Copy the description field into the event form. */ event => form.setDescription(event.target.value)}
               placeholder="Add notes, agenda items, meeting links..."
               className="resize-none"
             />
@@ -171,7 +178,7 @@ export function NewEventDialog() {
                   type="button"
                   variant="ghost"
                   size="sm"
-                  onClick={() => handleMakeMultiDay(1)}
+                  onClick={/* Apply the preset for the requested number of days. */ () => handleMakeMultiDay(1)}
                   className="h-7 text-xs"
                 >
                   +1 day
@@ -180,7 +187,7 @@ export function NewEventDialog() {
                   type="button"
                   variant="ghost"
                   size="sm"
-                  onClick={() => handleMakeMultiDay(2)}
+                  onClick={/* Apply the preset for the requested number of days. */ () => handleMakeMultiDay(2)}
                   className="h-7 text-xs"
                 >
                   +2 days
@@ -192,14 +199,14 @@ export function NewEventDialog() {
                 <label className="text-xs text-muted-foreground">Start</label>
                 <DateTimePicker
                   value={form.startInput}
-                  onChange={v => form.setStartInput(v)}
+                  onChange={/* Store the selected start date and time. */ v => form.setStartInput(v)}
                 />
               </div>
               <div className="space-y-2">
                 <label className="text-xs text-muted-foreground">End</label>
                 <DateTimePicker
                   value={form.endInput}
-                  onChange={v => form.setEndInput(v)}
+                  onChange={/* Store the selected end date and time. */ v => form.setEndInput(v)}
                 />
               </div>
             </div>
@@ -214,13 +221,13 @@ export function NewEventDialog() {
                 type="button"
                 variant={recurrenceEnabled ? "default" : "outline"}
                 size="sm"
-                onClick={() => setRecurrenceEnabled(!recurrenceEnabled)}
+                onClick={/* Toggle the recurrence controls. */ () => setRecurrenceEnabled(!recurrenceEnabled)}
                 className="h-8"
               >
                 {recurrenceEnabled ? "Repeating" : "No repeat"}
               </Button>
               {recurrenceEnabled && (
-                <Select value={recurrenceFrequency} onValueChange={v => setRecurrenceFrequency(v as RecurrenceRule["frequency"])}>
+                <Select value={recurrenceFrequency} onValueChange={/* Store the selected recurrence frequency. */ v => setRecurrenceFrequency(v as RecurrenceRule["frequency"])}>
                   <SelectTrigger className="h-8 w-32">
                     <SelectValue />
                   </SelectTrigger>
@@ -239,7 +246,7 @@ export function NewEventDialog() {
                     min={1}
                     max={365}
                     value={recurrenceCount}
-                    onChange={e => setRecurrenceCount(e.target.value)}
+                    onChange={/* Update the requested number of occurrences. */ e => setRecurrenceCount(e.target.value)}
                     className="h-8 w-16 text-sm"
                   />
                   <span className="text-xs text-muted-foreground">times</span>
@@ -266,12 +273,12 @@ export function NewEventDialog() {
               <IconPalette size={16} />
               Event Color
             </label>
-            <Select value={form.color} onValueChange={value => form.setColor(value as EventColor)}>
+            <Select value={form.color} onValueChange={/* Store the selected event color. */ value => form.setColor(value as EventColor)}>
               <SelectTrigger className="h-11">
                 <SelectValue placeholder="Choose event color" />
               </SelectTrigger>
               <SelectContent>
-                {Object.entries(eventColorConfig).map(([colorKey, { name, class: colorClass }]) => (
+                {Object.entries(eventColorConfig).map(/* Render a labeled color swatch for the event color picker. */ ([colorKey, { name, class: colorClass }]) => (
                   <SelectItem key={colorKey} value={colorKey}>
                     <div className="flex items-center gap-2">
                       <div className={`size-3.5 rounded-full ${colorClass}`} />

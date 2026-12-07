@@ -35,10 +35,11 @@ interface EventDetailsDialogProps {
   onClose?: () => void;
 }
 
+/** Display the selected event and provide editing and deletion controls. */
 export function EventDetailsDialog({ onClose }: EventDetailsDialogProps = {}) {
   const [selectedEventId, setSelectedEventId] = useAtom(selectedEventIdAtom);
   const [events] = useAtom(eventsAtom);
-  const event = events.find((e) => e.id === selectedEventId) || null;
+  const event = events.find(/* Look up the event matching the active selection. */ (e) => e.id === selectedEventId) || null;
   const open = !!selectedEventId;
 
   const { updateEvent, deleteEvent } = useCalendarActions();
@@ -69,6 +70,7 @@ export function EventDetailsDialog({ onClose }: EventDetailsDialogProps = {}) {
   const colorInfo = eventColorConfig[event.color] || eventColorConfig.blue;
   const isMeetingLinkUrl = !!event.meetingLink && /^https?:\/\//i.test(event.meetingLink);
 
+  /** Reset editing and confirmation state before closing the event details. */
   const handleClose = () => {
     setIsEditing(false);
     setShowDeleteConfirm(false);
@@ -76,11 +78,12 @@ export function EventDetailsDialog({ onClose }: EventDetailsDialogProps = {}) {
     onClose?.();
   };
 
+  /** Validate and save the edited event as a user change. */
   const handleSave = () => {
     const data = form.validateAndGetData();
     if (!data) return;
 
-    updateEvent(event.id, (prev) => ({
+    updateEvent(event.id, /* Merge form values while carrying forward the event's metadata. */ (prev) => ({
       ...prev,
       ...data,
       meta: { ...prev.meta, source: "user" }
@@ -89,6 +92,7 @@ export function EventDetailsDialog({ onClose }: EventDetailsDialogProps = {}) {
     handleClose();
   };
 
+  /** Delete the selected event and close its details. */
   const handleDelete = () => {
     deleteEvent(event.id);
     handleClose();
@@ -96,7 +100,7 @@ export function EventDetailsDialog({ onClose }: EventDetailsDialogProps = {}) {
 
   return (
     <>
-      <AlertDialog open={open} onOpenChange={(openValue) => !openValue && handleClose()}>
+      <AlertDialog open={open} onOpenChange={/* Run the dialog's cleanup when it closes. */ (openValue) => !openValue && handleClose()}>
         <AlertDialogContent className="max-w-2xl">
           <AlertDialogHeader>
             <AlertDialogTitle className="flex items-center gap-3">
@@ -131,6 +135,7 @@ export function EventDetailsDialog({ onClose }: EventDetailsDialogProps = {}) {
                   autoFocus
                   value={form.title}
                   onChange={e => {
+                    // Update the title and clear stale validation feedback.
                     form.setTitle(e.target.value);
                     if (form.titleError) form.setTitleError("");
                   }}
@@ -151,7 +156,7 @@ export function EventDetailsDialog({ onClose }: EventDetailsDialogProps = {}) {
                 <Textarea
                   rows={3}
                   value={form.description}
-                  onChange={e => form.setDescription(e.target.value)}
+                  onChange={/* Copy the description field into the event form. */ e => form.setDescription(e.target.value)}
                   placeholder="Add notes, agenda items, meeting links..."
                   className="resize-none"
                 />
@@ -164,7 +169,7 @@ export function EventDetailsDialog({ onClose }: EventDetailsDialogProps = {}) {
                   </label>
                   <DateTimePicker
                     value={form.startInput}
-                    onChange={v => form.setStartInput(v)}
+                    onChange={/* Store the selected start date and time. */ v => form.setStartInput(v)}
                   />
                 </div>
                 <div className="space-y-2.5">
@@ -174,7 +179,7 @@ export function EventDetailsDialog({ onClose }: EventDetailsDialogProps = {}) {
                   </label>
                   <DateTimePicker
                     value={form.endInput}
-                    onChange={v => form.setEndInput(v)}
+                    onChange={/* Store the selected end date and time. */ v => form.setEndInput(v)}
                   />
                 </div>
               </div>
@@ -183,12 +188,12 @@ export function EventDetailsDialog({ onClose }: EventDetailsDialogProps = {}) {
                   <IconPalette size={16} />
                   Event Color
                 </label>
-                <Select value={form.color} onValueChange={value => form.setColor(value as EventColor)}>
+                <Select value={form.color} onValueChange={/* Store the selected event color. */ value => form.setColor(value as EventColor)}>
                   <SelectTrigger className="h-11">
                     <SelectValue placeholder="Choose event color" />
                   </SelectTrigger>
                   <SelectContent>
-                    {Object.entries(eventColorConfig).map(([colorKey, { name, class: colorClass }]) => (
+                    {Object.entries(eventColorConfig).map(/* Render a labeled color swatch for the event color picker. */ ([colorKey, { name, class: colorClass }]) => (
                       <SelectItem key={colorKey} value={colorKey}>
                         <div className="flex items-center gap-2">
                           <div className={`size-3.5 rounded-full ${colorClass}`} />
@@ -291,7 +296,7 @@ export function EventDetailsDialog({ onClose }: EventDetailsDialogProps = {}) {
                         <div>
                           <p className="text-sm font-medium mb-1">Attendees</p>
                           <ul className="space-y-1">
-                            {event.attendees.map(attendee => (
+                            {event.attendees.map(/* Show the attendee's identity and response status. */ attendee => (
                               <li key={attendee.email} className="text-sm text-muted-foreground">
                                 {attendee.name || attendee.email}
                                 {attendee.responseStatus ? ` · ${attendee.responseStatus}` : ""}
@@ -320,6 +325,7 @@ export function EventDetailsDialog({ onClose }: EventDetailsDialogProps = {}) {
                       <span className="inline-flex items-center gap-1">
                         <IconRepeat size={12} />
                         {(() => {
+                          // Describe the recurrence rule or identify an individual occurrence.
                           const rule = event.recurrence;
                           if (!rule && event.isInstance) return "Recurring instance";
                           if (!rule) return "";
@@ -342,11 +348,11 @@ export function EventDetailsDialog({ onClose }: EventDetailsDialogProps = {}) {
           <AlertDialogFooter>
             {isEditing ? (
               <>
-                <Button variant="destructive" onClick={() => setShowDeleteConfirm(true)}>
+                <Button variant="destructive" onClick={/* Ask for confirmation before deleting the event. */ () => setShowDeleteConfirm(true)}>
                   Delete
                 </Button>
                 <div className="flex-1" />
-                <Button variant="ghost" onClick={() => setIsEditing(false)}>
+                <Button variant="ghost" onClick={/* Leave edit mode for the selected event. */ () => setIsEditing(false)}>
                   Cancel
                 </Button>
                 <Button onClick={handleSave}>
@@ -358,7 +364,7 @@ export function EventDetailsDialog({ onClose }: EventDetailsDialogProps = {}) {
                 <Button variant="outline" onClick={handleClose}>
                   Close
                 </Button>
-                <Button onClick={() => setIsEditing(true)}>
+                <Button onClick={/* Open the selected event for editing. */ () => setIsEditing(true)}>
                   Edit
                 </Button>
               </>
@@ -377,7 +383,7 @@ export function EventDetailsDialog({ onClose }: EventDetailsDialogProps = {}) {
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <Button variant="outline" onClick={() => setShowDeleteConfirm(false)}>
+            <Button variant="outline" onClick={/* Dismiss the delete confirmation. */ () => setShowDeleteConfirm(false)}>
               Cancel
             </Button>
             <Button variant="destructive" onClick={handleDelete}>

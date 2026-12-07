@@ -4,12 +4,14 @@ import { DropdownMenu as DropdownMenuPrimitive } from "radix-ui"
 import { cn } from "@/lib/utils"
 import { IconCheck, IconChevronRight } from "@tabler/icons-react"
 
+/** Provide the state and context for a dropdown menu. */
 function DropdownMenu({
   ...props
 }: React.ComponentProps<typeof DropdownMenuPrimitive.Root>) {
   return <DropdownMenuPrimitive.Root data-slot="dropdown-menu" {...props} />
 }
 
+/** Mount menu content outside its trigger's DOM subtree. */
 function DropdownMenuPortal({
   ...props
 }: React.ComponentProps<typeof DropdownMenuPrimitive.Portal>) {
@@ -18,6 +20,7 @@ function DropdownMenuPortal({
   )
 }
 
+/** Open the menu from a trigger element. */
 function DropdownMenuTrigger({
   ...props
 }: React.ComponentProps<typeof DropdownMenuPrimitive.Trigger>) {
@@ -29,6 +32,7 @@ function DropdownMenuTrigger({
   )
 }
 
+/** Position and style the menu content in a portal. */
 function DropdownMenuContent({
   className,
   align = "start",
@@ -48,6 +52,7 @@ function DropdownMenuContent({
   )
 }
 
+/** Group related actions in the menu. */
 function DropdownMenuGroup({
   ...props
 }: React.ComponentProps<typeof DropdownMenuPrimitive.Group>) {
@@ -56,6 +61,7 @@ function DropdownMenuGroup({
   )
 }
 
+/** Render a menu action with optional inset or destructive styling. */
 function DropdownMenuItem({
   className,
   inset,
@@ -79,6 +85,7 @@ function DropdownMenuItem({
   )
 }
 
+/** Render a toggleable menu item with a check indicator. */
 function DropdownMenuCheckboxItem({
   className,
   children,
@@ -112,6 +119,7 @@ function DropdownMenuCheckboxItem({
   )
 }
 
+/** Group menu options that share one selection. */
 function DropdownMenuRadioGroup({
   ...props
 }: React.ComponentProps<typeof DropdownMenuPrimitive.RadioGroup>) {
@@ -123,6 +131,7 @@ function DropdownMenuRadioGroup({
   )
 }
 
+/** Render one mutually exclusive menu option and its indicator. */
 function DropdownMenuRadioItem({
   className,
   children,
@@ -154,6 +163,7 @@ function DropdownMenuRadioItem({
   )
 }
 
+/** Label a section of menu items. */
 function DropdownMenuLabel({
   className,
   inset,
@@ -171,6 +181,7 @@ function DropdownMenuLabel({
   )
 }
 
+/** Visually separate sets of menu actions. */
 function DropdownMenuSeparator({
   className,
   ...props
@@ -184,6 +195,7 @@ function DropdownMenuSeparator({
   )
 }
 
+/** Display a keyboard shortcut alongside a menu action. */
 function DropdownMenuShortcut({
   className,
   ...props
@@ -197,12 +209,14 @@ function DropdownMenuShortcut({
   )
 }
 
+/** Provide the state and context for a nested menu. */
 function DropdownMenuSub({
   ...props
 }: React.ComponentProps<typeof DropdownMenuPrimitive.Sub>) {
   return <DropdownMenuPrimitive.Sub data-slot="dropdown-menu-sub" {...props} />
 }
 
+/** Open a submenu and indicate that more items are available. */
 function DropdownMenuSubTrigger({
   className,
   inset,
@@ -227,6 +241,7 @@ function DropdownMenuSubTrigger({
   )
 }
 
+/** Render the nested list of menu items. */
 function DropdownMenuSubContent({
   className,
   ...props

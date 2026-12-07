@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 
+/** Combine an input and its add-ons into a shared control outline. */
 function InputGroup({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
@@ -41,6 +42,7 @@ const inputGroupAddonVariants = cva(
   }
 )
 
+/** Position supporting text or controls at an edge of the input group. */
 function InputGroupAddon({
   className,
   align = "inline-start",
@@ -53,6 +55,7 @@ function InputGroupAddon({
       data-align={align}
       className={cn(inputGroupAddonVariants({ align }), className)}
       onClick={(e) => {
+        // Forward non-button addon clicks to the group's input.
         if ((e.target as HTMLElement).closest("button")) {
           return
         }
@@ -80,6 +83,7 @@ const inputGroupButtonVariants = cva(
   }
 )
 
+/** Render a compact button sized for an input group. */
 function InputGroupButton({
   className,
   type = "button",
@@ -99,6 +103,7 @@ function InputGroupButton({
   )
 }
 
+/** Display supporting text or an icon next to an input. */
 function InputGroupText({ className, ...props }: React.ComponentProps<"span">) {
   return (
     <span
@@ -111,6 +116,7 @@ function InputGroupText({ className, ...props }: React.ComponentProps<"span">) {
   )
 }
 
+/** Render a single-line input that shares the input group's border. */
 function InputGroupInput({
   className,
   ...props
@@ -124,6 +130,7 @@ function InputGroupInput({
   )
 }
 
+/** Render a multi-line input that shares the input group's border. */
 function InputGroupTextarea({
   className,
   ...props

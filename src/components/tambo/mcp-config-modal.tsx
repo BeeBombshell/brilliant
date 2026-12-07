@@ -57,6 +57,7 @@ export const McpConfigModal = ({
 
   // Handle Escape key to close modal
   React.useEffect(() => {
+    /** Close the configuration modal when Escape is pressed. */
     const handleEscapeKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         onClose();
@@ -68,6 +69,7 @@ export const McpConfigModal = ({
     }
 
     return () => {
+      // Remove the modal's keyboard listener during cleanup.
       document.removeEventListener("keydown", handleEscapeKey);
     };
   }, [isOpen, onClose]);
@@ -86,12 +88,13 @@ export const McpConfigModal = ({
 
       if (mcpServers.length > 0) {
         setSavedSuccess(true);
-        const timer = setTimeout(() => setSavedSuccess(false), 2000);
-        return () => clearTimeout(timer);
+        const timer = setTimeout(/* Hide the saved confirmation after its timeout. */ () => setSavedSuccess(false), 2000);
+        return /* Cancel the confirmation timeout when the effect is cleaned up. */ () => clearTimeout(timer);
       }
     }
   }, [mcpServers]);
 
+  /** Add the trimmed server configuration and reset the entry form. */
   const addServer = (e: React.FormEvent) => {
     e.preventDefault();
     if (serverUrl.trim()) {
@@ -100,6 +103,7 @@ export const McpConfigModal = ({
         transport: transportType,
         ...(serverName.trim() ? { name: serverName.trim() } : {}),
       };
+      // Append the new server to the current list.
       setMcpServers((prev) => [...prev, serverConfig]);
 
       // Reset form fields
@@ -109,8 +113,10 @@ export const McpConfigModal = ({
     }
   };
 
+  /** Remove the server at the chosen list position. */
   const removeServer = (index: number) => {
-    setMcpServers((prev) => prev.filter((_, i) => i !== index));
+    // Build the server list without the removed entry.
+    setMcpServers((prev) => prev.filter(/* Keep entries whose positions differ from the removed entry. */ (_, i) => i !== index));
   };
 
   // Helper function to get server display information
@@ -126,6 +132,7 @@ export const McpConfigModal = ({
     }
   };
 
+  /** Close the modal only when the user clicks the backdrop itself. */
   const handleBackdropClick = (e: React.MouseEvent) => {
     // Close modal when clicking on backdrop (not on the modal content)
     if (e.target === e.currentTarget) {
@@ -133,6 +140,7 @@ export const McpConfigModal = ({
     }
   };
 
+  /** Convert the configured transport into a display label. */
   const getTransportDisplayText = (transport: MCPTransport) => {
     return transport === MCPTransport.HTTP ? "HTTP (default)" : "SSE";
   };
@@ -203,7 +211,7 @@ function MyApp() {
         <div className="px-4 pb-4">
           <div className="mb-6 bg-container border border-muted rounded-lg">
             <button
-              onClick={() => setShowInstructions(!showInstructions)}
+              onClick={/* Toggle the connection setup instructions. */ () => setShowInstructions(!showInstructions)}
               className="w-full flex items-center justify-between p-2 hover:bg-muted transition-colors cursor-pointer"
               type="button"
             >
@@ -261,7 +269,7 @@ function MyApp() {
                   id="server-url"
                   type="url"
                   value={serverUrl}
-                  onChange={(e) => setServerUrl(e.target.value)}
+                  onChange={/* Store the server URL being entered. */ (e) => setServerUrl(e.target.value)}
                   placeholder="https://your-mcp-server-url.com"
                   className="w-full px-3 py-2.5 border border-muted rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all duration-150 text-sm"
                   required
@@ -283,7 +291,7 @@ function MyApp() {
                   id="server-name"
                   type="text"
                   value={serverName}
-                  onChange={(e) => setServerName(e.target.value)}
+                  onChange={/* Store the server name being entered. */ (e) => setServerName(e.target.value)}
                   placeholder="Custom server name"
                   className="w-full px-3 py-2.5 border border-muted rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all duration-150 text-sm"
                 />
@@ -310,13 +318,13 @@ function MyApp() {
                   >
                     <DropdownMenuItem
                       className="px-3 py-2 text-sm text-foreground hover:bg-muted-backdrop cursor-pointer focus:bg-muted-backdrop focus:outline-none"
-                      onClick={() => setTransportType(MCPTransport.HTTP)}
+                      onClick={/* Choose HTTP transport for the server. */ () => setTransportType(MCPTransport.HTTP)}
                     >
                       HTTP (default)
                     </DropdownMenuItem>
                     <DropdownMenuItem
                       className="px-3 py-2 text-sm text-foreground hover:bg-muted-backdrop cursor-pointer focus:bg-muted-backdrop focus:outline-none"
-                      onClick={() => setTransportType(MCPTransport.SSE)}
+                      onClick={/* Choose SSE transport for the server. */ () => setTransportType(MCPTransport.SSE)}
                     >
                       SSE
                     </DropdownMenuItem>
@@ -351,6 +359,7 @@ function MyApp() {
               </h4>
               <div className="space-y-2">
                 {mcpServers.map((server, index) => {
+                  // Render a saved server with its connection details and remove control.
                   const serverInfo = getServerInfo(server);
                   return (
                     <div
@@ -378,7 +387,7 @@ function MyApp() {
                         </div>
                       </div>
                       <button
-                        onClick={() => removeServer(index)}
+                        onClick={/* Remove this server from the saved list. */ () => removeServer(index)}
                         className="ml-4 px-3 py-1.5 text-sm bg-destructive/20 text-destructive rounded-md hover:bg-destructive/30 focus:outline-none focus:ring-2 focus:ring-destructive focus:ring-offset-1 transition-colors duration-150 flex-shrink-0"
                       >
                         <Trash2 className="w-4 h-4" />
@@ -482,6 +491,7 @@ export type McpServer = string | { url: string };
  */
 export function useMcpServers(): McpServer[] {
   const [servers, setServers] = React.useState<McpServer[]>(() => {
+    // Initialize the hook from saved browser settings.
     if (typeof window === "undefined") return [];
 
     const savedServersData = localStorage.getItem("mcp-servers");
@@ -492,6 +502,7 @@ export function useMcpServers(): McpServer[] {
       // Deduplicate servers by URL to prevent multiple tool registrations
       const uniqueUrls = new Set();
       return servers.filter((server: McpServer) => {
+        // Keep the first saved configuration for each URL.
         const url = typeof server === "string" ? server : server.url;
         if (uniqueUrls.has(url)) return false;
         uniqueUrls.add(url);
@@ -503,7 +514,9 @@ export function useMcpServers(): McpServer[] {
     }
   });
 
+  // Listen for browser storage changes and same-tab configuration updates.
   React.useEffect(() => {
+    /** Reload the server list from browser storage and deduplicate by URL. */
     const updateServers = () => {
       if (typeof window === "undefined") return;
 
@@ -518,6 +531,7 @@ export function useMcpServers(): McpServer[] {
         // Deduplicate servers by URL
         const uniqueUrls = new Set();
         const deduped = newServers.filter((server: McpServer) => {
+          // Keep the first reloaded configuration for each URL.
           const url = typeof server === "string" ? server : server.url;
           if (uniqueUrls.has(url)) return false;
           uniqueUrls.add(url);
@@ -543,6 +557,7 @@ export function useMcpServers(): McpServer[] {
     window.addEventListener("storage", handleStorageEvent);
 
     return () => {
+      // Unsubscribe from server configuration changes during cleanup.
       window.removeEventListener("mcp-servers-updated", handleCustomEvent);
       window.removeEventListener("storage", handleStorageEvent);
     };

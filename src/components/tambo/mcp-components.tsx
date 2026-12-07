@@ -58,6 +58,7 @@ function isValidPromptData(
 function extractPromptText(messages: PromptMessage[]): string {
   return messages
     .map((msg) => {
+      // Return the text from a text prompt message and ignore other content types.
       // Safely access nested properties
       if (
         msg?.content?.type === "text" &&
@@ -139,6 +140,7 @@ export const McpPromptButton = React.forwardRef<
   }, [promptData, selectedPromptName, onInsertText, value]);
 
   // Handle fetch errors
+  // Show an error when the prompt fetch fails and reset the selection.
   React.useEffect(() => {
     if (fetchError) {
       setPromptError("Failed to load prompt");
@@ -149,8 +151,8 @@ export const McpPromptButton = React.forwardRef<
   // Clear error after a delay
   React.useEffect(() => {
     if (promptError) {
-      const timer = setTimeout(() => setPromptError(null), 3000);
-      return () => clearTimeout(timer);
+      const timer = setTimeout(/* Hide the prompt error after the display timeout. */ () => setPromptError(null), 3000);
+      return /* Cancel the pending dismissal when the error changes or the component unmounts. */ () => clearTimeout(timer);
     }
   }, [promptError]);
 
@@ -254,11 +256,12 @@ function PromptListContent({
   }
   return (
     <>
-      {promptList.map((promptEntry) => (
+      {promptList.map(/* Render one prompt menu item from the configured servers. */ (promptEntry) => (
         <DropdownMenu.Item
           key={`${promptEntry.server.url}-${promptEntry.prompt.name}`}
           className="relative flex cursor-pointer select-none items-start flex-col rounded-sm px-2 py-1.5 text-sm outline-none hover:bg-accent hover:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50"
           onSelect={() => {
+            // Request the selected prompt by name.
             onSelectPrompt(promptEntry.prompt.name);
           }}
         >
@@ -308,6 +311,7 @@ const ResourceCombobox: React.FC<ResourceComboboxProps> = ({
         align="start"
         sideOffset={5}
         onCloseAutoFocus={(e) => {
+          // Prevent automatic focus restoration when the resource menu closes.
           // Prevent focus from moving when closing
           e.preventDefault();
         }}
@@ -320,10 +324,11 @@ const ResourceCombobox: React.FC<ResourceComboboxProps> = ({
               type="text"
               placeholder="Search resources..."
               value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
+              onChange={/* Update the resource search text as the user types. */ (e) => setSearchQuery(e.target.value)}
               className="w-full pl-8 pr-3 py-1.5 text-sm bg-background border border-border rounded-md focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent"
-              onClick={(e) => e.stopPropagation()}
+              onClick={/* Keep clicks in the search field from reaching the menu. */ (e) => e.stopPropagation()}
               onKeyDown={(e) => {
+                // Keep typing in the search field and close the menu on Escape.
                 // Prevent dropdown from closing on key events
                 e.stopPropagation();
                 if (e.key === "Escape") {
@@ -380,11 +385,12 @@ function ResourceListContent({
   }
   return (
     <>
-      {filteredResources.map((resourceEntry) => (
+      {filteredResources.map(/* Render the available MCP resource as a menu item. */ (resourceEntry) => (
         <DropdownMenu.Item
           key={resourceEntry.resource.uri}
           className="relative flex cursor-pointer select-none items-start flex-col rounded-sm px-2 py-2 text-sm outline-none hover:bg-accent hover:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50 focus:bg-accent focus:text-accent-foreground"
           onSelect={() => {
+            // Pass the selected URI and its display label to the resource handler.
             onSelectResource(
               resourceEntry.resource.uri,
               resourceEntry.resource.name || resourceEntry.resource.uri,
@@ -450,6 +456,7 @@ export const McpResourceButton = React.forwardRef<
 
     const query = searchQuery.toLowerCase();
     return resourceList.filter((entry) => {
+      // Match the query against the resource URI, name, or description.
       const uri = entry.resource.uri.toLowerCase();
       const name = entry.resource.name?.toLowerCase() ?? "";
       const description = entry.resource.description?.toLowerCase() ?? "";
@@ -463,6 +470,7 @@ export const McpResourceButton = React.forwardRef<
     });
   }, [resourceList, searchQuery]);
 
+  /** Insert the resource reference, close the menu, and reset the search. */
   const handleSelectResource = (id: string, label: string) => {
     // Pass raw resource string to caller; caller decides how to insert
     onInsertResource(id, label);

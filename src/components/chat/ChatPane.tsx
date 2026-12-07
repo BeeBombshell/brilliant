@@ -68,7 +68,9 @@ const ACTION_LABELS: Record<string, { active: string; done: string }> = {
   },
 };
 
+/** Order messages by creation time while keeping original order for ties. */
 function getStableOrderedMessages(messages: UseTamboReturn["messages"]) {
+  /** Parse a message timestamp, returning null for missing or invalid values. */
   const parseCreatedAtMs = (value: unknown) => {
     if (!value) return null;
     const ms = new Date(String(value)).getTime();
@@ -76,8 +78,9 @@ function getStableOrderedMessages(messages: UseTamboReturn["messages"]) {
   };
 
   return [...messages]
-    .map((message, index) => ({ message, index }))
+    .map(/* Preserve each message's original position for stable ordering. */ (message, index) => ({ message, index }))
     .sort((a, b) => {
+      // Compare usable timestamps and fall back to the original positions.
       const timeA = parseCreatedAtMs(a.message.createdAt);
       const timeB = parseCreatedAtMs(b.message.createdAt);
 
@@ -89,9 +92,10 @@ function getStableOrderedMessages(messages: UseTamboReturn["messages"]) {
 
       return timeA - timeB || a.index - b.index;
     })
-    .map((e) => e.message);
+    .map(/* Return the sorted message without its temporary index. */ (e) => e.message);
 }
 
+/** Show a tool call's readable name and execution status. */
 function ToolCallBadge({
   block,
   isStreaming,
@@ -125,6 +129,7 @@ function ToolCallBadge({
   );
 }
 
+/** Identify tool-use blocks so callers can read tool-specific fields. */
 function isToolUseBlock(block: Content): block is TamboToolUseContent {
   return block.type === "tool_use";
 }
@@ -133,9 +138,11 @@ interface ChatPaneProps {
   onClose?: () => void;
 }
 
+/** Render the Tambo conversation with thread switching and calendar undo. */
 export function ChatPane({ onClose }: ChatPaneProps) {
   const [threadId, setThreadId] = useAtom(chatThreadIdAtom);
   const { user } = useGoogleAuth();
+  /** Scope the saved thread ID to the signed-in user or guest. */
   const storageKey = useMemo(
     () => `tambo_last_thread_id_${user?.email ?? "guest"}`,
     [user?.email],
@@ -157,6 +164,7 @@ export function ChatPane({ onClose }: ChatPaneProps) {
   const messagesContainerRef = useRef<HTMLDivElement>(null);
   const checkpointCountRef = useRef(checkpoints.length);
 
+  /** Clear local conversation state and start a new thread when available. */
   const handleChatReset = () => {
     setCheckpoints([]);
     setThreadId(null);
@@ -179,12 +187,14 @@ export function ChatPane({ onClose }: ChatPaneProps) {
     window.location.reload();
   };
 
+  /** Prepare the visible timeline, preserving streaming order while a response is active. */
   const filteredMessages = useMemo(() => {
     const orderedMessages = isIdle
       ? getStableOrderedMessages(messages)
       : messages;
 
     return orderedMessages.filter((message, index) => {
+      // Hide internal messages and keep the conversation entries intended for display.
       // Hide system messages
       if (message.role === "system") return false;
 
@@ -192,7 +202,7 @@ export function ChatPane({ onClose }: ChatPaneProps) {
       if (
         Array.isArray(message.content) &&
         message.content.length > 0 &&
-        message.content.every((block) => block.type === "tool_result")
+        message.content.every(/* Identify content blocks that only carry tool results. */ (block) => block.type === "tool_result")
       ) {
         return false;
       }
@@ -212,13 +222,15 @@ export function ChatPane({ onClose }: ChatPaneProps) {
     });
   }, [messages, isIdle]);
 
+  /** Undo the calendar changes recorded after the selected message's checkpoint. */
   const handleRevert = (messageId: string) => {
-    const checkpoint = checkpoints.find((c) => c.messageId === messageId);
+    const checkpoint = checkpoints.find(/* Find where the selected message's calendar action history began. */ (c) => c.messageId === messageId);
     if (!checkpoint) return;
 
     const actionsToUndo = history.slice(checkpoint.historyIndex);
     const inverseActions: CalendarAction[] = [];
 
+    // Apply inverse calendar operations in reverse order.
     setEvents((prevEvents) => {
       let newEvents = [...prevEvents];
 
@@ -227,6 +239,7 @@ export function ChatPane({ onClose }: ChatPaneProps) {
         switch (action.type) {
           case "ADD_EVENT": {
             newEvents = newEvents.filter(
+              // Remove the event created by the action being undone.
               (e) => e.id !== action.payload.event.id,
             );
             inverseActions.push({
@@ -253,7 +266,7 @@ export function ChatPane({ onClose }: ChatPaneProps) {
           }
           case "UPDATE_EVENT":
           case "MOVE_EVENT": {
-            newEvents = newEvents.map((e) =>
+            newEvents = newEvents.map(/* Replace the edited event with its saved prior version. */ (e) =>
               e.id === action.payload.after.id ? action.payload.before : e,
             );
             inverseActions.push({
@@ -280,10 +293,13 @@ export function ChatPane({ onClose }: ChatPaneProps) {
       emitEffect(inverseActions);
     }
 
+    // Truncate action history at the checkpoint.
     setHistory((prev) => prev.slice(0, checkpoint.historyIndex));
-    setCheckpoints((prev) => prev.filter((c) => c.messageId !== messageId));
+    // Remove the message's checkpoint after reverting its changes.
+    setCheckpoints((prev) => prev.filter(/* Keep checkpoints for other messages. */ (c) => c.messageId !== messageId));
   };
 
+  /** Clear undo checkpoints and start a new conversation. */
   const handleNewChat = () => {
     setCheckpoints([]);
     if (startNewThread) {
@@ -291,16 +307,18 @@ export function ChatPane({ onClose }: ChatPaneProps) {
     }
   };
 
+  /** Activate the requested thread when switching is available. */
   const switchToThread = (id: string) => {
     if (switchThread) {
       switchThread(id);
     }
   };
 
+  /** Prepare the thread list for the history menu. */
   const threadHistoryItems = useMemo(() => {
     const rawThreads = threadListData?.threads ?? [];
 
-    return rawThreads.map((t) => ({
+    return rawThreads.map(/* Adapt thread metadata and supply a fallback title. */ (t) => ({
       id: t.id,
       title: t.name || `Chat ${t.id.substring(0, 8)}`,
       timestamp: t.updatedAt || t.createdAt,
@@ -309,21 +327,25 @@ export function ChatPane({ onClose }: ChatPaneProps) {
 
   // Auto-checkpointing logic — runs when messages or history change,
   // but uses a count ref to avoid recursive checkpoint writes.
+  // Associate newly observed AI calendar changes with conversation checkpoints.
   useEffect(() => {
     let hasChanged = false;
     const newCheckpoints = [...checkpoints];
 
+    // Find assistant tool calls that can be linked to a prior user message.
     filteredMessages.forEach((msg, idx) => {
       const hasToolUse =
         Array.isArray(msg.content) &&
-        msg.content.some((block) => block.type === "tool_use");
+        msg.content.some(/* Check whether the message includes a tool call. */ (block) => block.type === "tool_use");
       if (msg.role === "assistant" && hasToolUse) {
-        if (!newCheckpoints.some((c) => c.messageId === msg.id)) {
+        if (!newCheckpoints.some(/* Avoid recording a duplicate checkpoint for the same message. */ (c) => c.messageId === msg.id)) {
           const aiActions = history.filter(
+            // Find AI actions that no checkpoint already covers.
             (a) =>
               a.source === "ai" &&
-              !newCheckpoints.some((c) =>
+              !newCheckpoints.some(/* Check whether this checkpoint already covers the action. */ (c) =>
                 c.eventIds.some((id) => {
+                  // Compare the event ID with the one affected by the action.
                   if (a.type === "ADD_EVENT") return id === a.payload.event.id;
                   if (a.type === "UPDATE_EVENT")
                     return id === a.payload.after.id;
@@ -335,6 +357,7 @@ export function ChatPane({ onClose }: ChatPaneProps) {
           );
 
           const eventIds = aiActions.flatMap((a) => {
+            // Collect the event IDs changed by these AI actions.
             if (a.type === "ADD_EVENT") return [a.payload.event.id];
             if (a.type === "UPDATE_EVENT") return [a.payload.after.id];
             if (a.type === "DELETE_EVENT") return [a.payload.event.id];
@@ -346,7 +369,7 @@ export function ChatPane({ onClose }: ChatPaneProps) {
               filteredMessages
                 .slice(0, idx)
                 .reverse()
-                .find((m) => m.role === "user")?.id || msg.id;
+                .find(/* Find the closest preceding user message in the conversation. */ (m) => m.role === "user")?.id || msg.id;
 
             newCheckpoints.push({
               messageId: userMsgId,
@@ -365,6 +388,7 @@ export function ChatPane({ onClose }: ChatPaneProps) {
     }
   }, [filteredMessages, history, checkpoints, setCheckpoints]);
 
+  // Persist the active Tambo thread for this user.
   useEffect(() => {
     if (currentThreadId && currentThreadId !== threadId) {
       setThreadId(currentThreadId);
@@ -372,13 +396,14 @@ export function ChatPane({ onClose }: ChatPaneProps) {
     }
   }, [currentThreadId, threadId, setThreadId, storageKey]);
 
+  // Restore the saved thread once it is available in thread history.
   useEffect(() => {
     if (!switchThread) return;
     const storedThreadId = localStorage.getItem(storageKey);
     if (!storedThreadId) return;
     if (currentThreadId === storedThreadId) return;
     if (messages && messages.length > 0) return;
-    if (threadHistoryItems.some((t) => t.id === storedThreadId)) {
+    if (threadHistoryItems.some(/* Check that the saved thread still exists. */ (t) => t.id === storedThreadId)) {
       switchThread(storedThreadId);
     }
   }, [switchThread, storageKey, currentThreadId, messages, threadHistoryItems]);
@@ -438,8 +463,10 @@ export function ChatPane({ onClose }: ChatPaneProps) {
               )}
 
               {filteredMessages.map((message, index) => {
+                // Render one conversation entry with its available actions and content.
                 const isLastMessage = index === filteredMessages.length - 1;
                 const hasRevert = checkpoints.some(
+                  // Check whether undo is available for this message.
                   (c) => c.messageId === message.id,
                 );
                 const role = message.role?.toLowerCase();
@@ -460,6 +487,7 @@ export function ChatPane({ onClose }: ChatPaneProps) {
                       } satisfies TextContent,
                     ] as Content[]);
                 const assistantHasTextOrResource = assistantContentBlocks.some(
+                  // Check whether the assistant entry has text or resources to show.
                   (b) => b.type === "text" || b.type === "resource",
                 );
 
@@ -514,7 +542,7 @@ export function ChatPane({ onClose }: ChatPaneProps) {
 
                             {toolBlocks.length > 0 && (
                               <div className="flex flex-wrap gap-1.5 py-1">
-                                {toolBlocks.map((block, bIdx) => (
+                                {toolBlocks.map(/* Show a status badge for an assistant tool call. */ (block, bIdx) => (
                                   <ToolCallBadge
                                     key={bIdx}
                                     block={block}
@@ -534,7 +562,7 @@ export function ChatPane({ onClose }: ChatPaneProps) {
                               variant="ghost"
                               size="sm"
                               className="h-7 text-[10px] px-3 font-medium transition-all gap-1.5 border border-primary/20 rounded-full text-primary/80 hover:text-primary hover:bg-primary/5 hover:border-primary/40 active:scale-95"
-                              onClick={() => handleRevert(message.id)}
+                              onClick={/* Revert the calendar changes associated with this message. */ () => handleRevert(message.id)}
                             >
                               <IconRotateClockwise
                                 size={12}

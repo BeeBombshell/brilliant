@@ -3,6 +3,7 @@ import { Separator as SeparatorPrimitive } from "radix-ui"
 
 import { cn } from "@/lib/utils"
 
+/** Render a horizontal or vertical divider with optional semantic meaning. */
 function Separator({
   className,
   orientation = "horizontal",

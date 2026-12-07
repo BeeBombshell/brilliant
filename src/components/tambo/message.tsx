@@ -170,7 +170,7 @@ const MessageImages = React.forwardRef<HTMLDivElement, MessageImagesProps>(
       <MessageBase.Images
         ref={ref}
         className={cn("flex flex-wrap gap-2 mb-2", className)}
-        renderImage={({ url, index }) => (
+        renderImage={/* Display one image in a compact message thumbnail. */ ({ url, index }) => (
           <div
             key={index}
             className="w-32 h-32 rounded-md overflow-hidden shadow-sm hover:shadow-md transition-shadow duration-200"
@@ -229,6 +229,7 @@ const MessageContent = React.forwardRef<HTMLDivElement, MessageContentProps>(
             isReasoning,
           }: any,
         ) => {
+          // Choose between loading feedback, cancellation feedback, and message content.
           if (isLoading && !isReasoning && !markdownContent) {
             return (
               <div
@@ -295,10 +296,12 @@ const toolStatusIconClassName = cva("h-3 w-3 text-bold", {
   },
 });
 
+/** Render the status indicator for a tool call. */
 function ToolcallStatusIcon() {
   return (
     <ToolcallInfoBase.StatusIcon
       render={(_props, { status }) => {
+        // Choose the icon for a completed, failed, or pending call.
         let Icon = Check;
         if (status === "error") Icon = X;
         if (status === "loading") Icon = Loader2;
@@ -308,6 +311,7 @@ function ToolcallStatusIcon() {
   );
 }
 
+/** Display the tool response when a result is available. */
 function ToolResultDisplay({
   content,
   hasResult,
@@ -328,6 +332,7 @@ function ToolResultDisplay({
   );
 }
 
+/** Build the expandable tool-call details. */
 function ToolcallInfoContent({ markdown }: { markdown: boolean }) {
   return (
     <ToolcallInfoBase.Content
@@ -337,22 +342,22 @@ function ToolcallInfoContent({ markdown }: { markdown: boolean }) {
         "data-[state=open]:max-h-auto data-[state=open]:opacity-100",
         "data-[state=closed]:max-h-0 data-[state=closed]:opacity-0 data-[state=closed]:p-0",
       )}
-      render={(_props, { message }) => (
+      render={/* Lay out the tool name, input parameters, and response. */ (_props, { message }) => (
         <>
           <ToolcallInfoBase.ToolName
             className="whitespace-pre-wrap pl-2"
-            render={(_props, { toolName }) => <>{`tool: ${toolName}`}</>}
+            render={/* Label the tool by its registered name. */ (_props, { toolName }) => <>{`tool: ${toolName}`}</>}
           />
           <ToolcallInfoBase.Parameters
             className="whitespace-pre-wrap pl-2"
-            render={(renderProps: any, data: any) => (
+            render={/* Display the tool input parameters as text. */ (renderProps: any, data: any) => (
               <div {...renderProps}>{`parameters:\n${data?.parametersString || JSON.stringify(data?.parameters || {}, null, 2)}`}</div>
             )}
           />
           <SamplingSubThread parentMessageId={message.id} />
           <ToolcallInfoBase.Result
             className="pl-2"
-            render={(_props, { content, hasResult }) => (
+            render={/* Label and render the tool's result content. */ (_props, { content, hasResult }) => (
               <>
                 <span className="whitespace-pre-wrap">result:</span>
                 <div>
@@ -374,6 +379,7 @@ function ToolcallInfoContent({ markdown }: { markdown: boolean }) {
 type ToolcallInfoTriggerProps = React.ComponentProps<
   typeof ToolcallInfoBase.Trigger
 >;
+/** Combine the tool status indicator with the expandable trigger. */
 const ToolcallInfoTrigger = React.forwardRef<
   HTMLButtonElement,
   ToolcallInfoTriggerProps
@@ -450,7 +456,7 @@ const SamplingSubThread = ({
         type="button"
         aria-expanded={isExpanded}
         aria-controls={samplingDetailsId}
-        onClick={() => setIsExpanded(!isExpanded)}
+        onClick={/* Expand or collapse the additional sampling messages. */ () => setIsExpanded(!isExpanded)}
         className={cn(
           "flex items-center gap-1 cursor-pointer hover:bg-muted-foreground/10 rounded-md p-2 select-none w-fit",
         )}
@@ -475,7 +481,7 @@ const SamplingSubThread = ({
       >
         <div className="pl-2">
           <div className="border-l-2 border-muted-foreground p-2 flex flex-col gap-4">
-            {childMessages?.map((m: TamboThreadMessage) => (
+            {childMessages?.map(/* Render a sampling message with its role and content. */ (m: TamboThreadMessage) => (
               <div key={m.id} className={`${m.role === "user" && "pl-2"}`}>
                 <span
                   className={cn(
@@ -541,9 +547,9 @@ const ReasoningInfo = React.forwardRef<HTMLDivElement, ReasoningInfoProps>(
           >
             <ReasoningInfoBase.Steps
               className="space-y-4"
-              render={(_props, { steps, showStepNumbers }) => (
+              render={/* Render the reasoning steps with optional numbering. */ (_props, { steps, showStepNumbers }) => (
                 <>
-                  {steps.map((reasoningStep, index) => (
+                  {steps.map(/* Display one reasoning step and its sequence number when enabled. */ (reasoningStep, index) => (
                     <div key={index} className="flex flex-col gap-1">
                       {showStepNumbers && (
                         <span className="text-muted-foreground text-xs font-medium">
@@ -678,6 +684,7 @@ function ToolResultContent({
       index: number;
     }> = [];
 
+    // Collect text and non-text results for their respective renderers.
     content.forEach((item, index) => {
       if (!item?.type) return;
 
@@ -705,6 +712,7 @@ function ToolResultContent({
         )}
         <div className="flex flex-wrap gap-2">
           {nonTextItems.map((item) => {
+            // Render the tool output according to its media type.
             switch (item.type) {
               case "image":
                 return item.url ? (

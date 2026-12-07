@@ -4,12 +4,14 @@ import { AlertDialog as AlertDialogPrimitive } from "radix-ui"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 
+/** Provide the shared alert dialog root for confirmation flows. */
 function AlertDialog({
   ...props
 }: React.ComponentProps<typeof AlertDialogPrimitive.Root>) {
   return <AlertDialogPrimitive.Root data-slot="alert-dialog" {...props} />
 }
 
+/** Open the alert dialog through a trigger element. */
 function AlertDialogTrigger({
   ...props
 }: React.ComponentProps<typeof AlertDialogPrimitive.Trigger>) {
@@ -18,6 +20,7 @@ function AlertDialogTrigger({
   )
 }
 
+/** Mount alert dialog elements in a portal above the surrounding layout. */
 function AlertDialogPortal({
   ...props
 }: React.ComponentProps<typeof AlertDialogPrimitive.Portal>) {
@@ -26,6 +29,7 @@ function AlertDialogPortal({
   )
 }
 
+/** Draw the backdrop behind the alert dialog. */
 function AlertDialogOverlay({
   className,
   ...props
@@ -39,6 +43,7 @@ function AlertDialogOverlay({
   )
 }
 
+/** Render the alert dialog panel with its overlay and size variant. */
 function AlertDialogContent({
   className,
   size = "default",
@@ -62,6 +67,7 @@ function AlertDialogContent({
   )
 }
 
+/** Group the alert title, description, and optional media. */
 function AlertDialogHeader({
   className,
   ...props
@@ -75,6 +81,7 @@ function AlertDialogHeader({
   )
 }
 
+/** Lay out the alert dialog action and cancel controls. */
 function AlertDialogFooter({
   className,
   ...props
@@ -91,6 +98,7 @@ function AlertDialogFooter({
   )
 }
 
+/** Place an icon or illustration in the alert dialog header. */
 function AlertDialogMedia({
   className,
   ...props
@@ -104,6 +112,7 @@ function AlertDialogMedia({
   )
 }
 
+/** Provide the accessible title of the alert dialog. */
 function AlertDialogTitle({
   className,
   ...props
@@ -117,6 +126,7 @@ function AlertDialogTitle({
   )
 }
 
+/** Provide the accessible description of the alert dialog. */
 function AlertDialogDescription({
   className,
   ...props
@@ -130,6 +140,7 @@ function AlertDialogDescription({
   )
 }
 
+/** Render the dialog's confirmation action with shared button variants. */
 function AlertDialogAction({
   className,
   variant = "default",
@@ -148,6 +159,7 @@ function AlertDialogAction({
   )
 }
 
+/** Render the dialog's dismissal action with shared button variants. */
 function AlertDialogCancel({
   className,
   variant = "outline",

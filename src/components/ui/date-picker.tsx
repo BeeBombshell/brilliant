@@ -23,6 +23,7 @@ export interface DatePickerProps {
     placeholder?: string
 }
 
+/** Let the user pick a local calendar date from a popover. */
 export function DatePicker({
     value,
     onChange,
@@ -33,6 +34,7 @@ export function DatePicker({
 }: DatePickerProps) {
     const inputId = React.useId()
 
+    /** Parse the date portion of the value without introducing a UTC offset. */
     const date = React.useMemo(() => {
         if (!value) return undefined
         const datePart = value.slice(0, 10)
@@ -57,6 +59,7 @@ export function DatePicker({
 
     const [isOpen, setIsOpen] = React.useState(false)
 
+    /** Emit the chosen date as a local date string and close the popover. */
     const handleDateSelect = (newDate: Date | undefined) => {
         if (!newDate) return
         onChange?.(format(newDate, "yyyy-MM-dd"))

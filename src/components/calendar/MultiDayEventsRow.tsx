@@ -10,6 +10,7 @@ interface MultiDayEventsRowProps {
   onEventClick?: (eventId: string) => void;
 }
 
+/** Lay out multi-day events in non-overlapping rows above the week grid. */
 export function MultiDayEventsRow({
   events,
   selectedDate,
@@ -19,7 +20,8 @@ export function MultiDayEventsRow({
 
   const weekStart = startOfWeek(selectedDate);
   const weekEnd = endOfWeek(selectedDate);
-  const weekDays = useMemo(() => Array.from({ length: 7 }, (_, i) => addDays(weekStart, i)), [weekStart]);
+  /** Build the date list for the week columns. */
+  const weekDays = useMemo(() => Array.from({ length: 7 }, /* Offset from the start of the week to get this column's date. */ (_, i) => addDays(weekStart, i)), [weekStart]);
 
   // Filter to multi-day events only
   const multiDayEvents = useMemo(() => {
@@ -30,6 +32,7 @@ export function MultiDayEventsRow({
   const processedEvents = useMemo(() => {
     return multiDayEvents
       .map((event) => {
+        // Convert an event's date range to a span of week columns.
         const start = parseISO(event.startDate);
         const end = parseISO(event.endDate);
 
@@ -51,6 +54,7 @@ export function MultiDayEventsRow({
         };
       })
       .sort((a, b) => {
+        // Sort by adjusted start time, then prefer longer spans.
         const startDiff = a.adjustedStart.getTime() - b.adjustedStart.getTime();
         if (startDiff !== 0) return startDiff;
         return b.endIndex - b.startIndex - (a.endIndex - a.startIndex);
@@ -61,9 +65,10 @@ export function MultiDayEventsRow({
   const eventRows = useMemo(() => {
     const rows: (typeof processedEvents)[] = [];
 
+    // Place the event into an available row, creating a row when needed.
     processedEvents.forEach((event) => {
-      let rowIndex = rows.findIndex((row) =>
-        row.every((e) => e.endIndex < event.startIndex || e.startIndex > event.endIndex)
+      let rowIndex = rows.findIndex(/* Accept the row only if all of its events leave room for this span. */ (row) =>
+        row.every(/* Check that the existing event lies entirely outside this span. */ (e) => e.endIndex < event.startIndex || e.startIndex > event.endIndex)
       );
 
       if (rowIndex === -1) {
@@ -77,8 +82,10 @@ export function MultiDayEventsRow({
     return rows;
   }, [processedEvents]);
 
+  /** Determine whether the selected week contains any multi-day events. */
   const hasEventsInWeek = useMemo(() => {
     return multiDayEvents.some((event) => {
+      // Check whether this event is visible in the selected week.
       const start = parseISO(event.startDate);
       const end = parseISO(event.endDate);
 
@@ -104,10 +111,12 @@ export function MultiDayEventsRow({
       <div className="sticky left-0 z-30 w-18 flex-none border-b border-r bg-background" />
       <div className="flex flex-1 border-b bg-background">
         {weekDays.map((day, dayIndex) => {
+          // Render the stacked multi-day event segments for one date.
           return (
             <div key={day.toISOString()} className="flex flex-col gap-1 py-1 min-h-0 min-w-[140px] flex-1 border-r last:border-r-0 bg-background">
               {visibleRows.map((row, rowIndex) => {
-                const event = row.find((e) => e.startIndex <= dayIndex && e.endIndex >= dayIndex);
+                // Render the row's event segment for this day or reserve the empty slot.
+                const event = row.find(/* Find the event in this row that spans this column. */ (e) => e.startIndex <= dayIndex && e.endIndex >= dayIndex);
 
                 if (!event) {
                   return <div key={`${rowIndex}-${dayIndex}`} className="h-6.5" />;
@@ -120,13 +129,13 @@ export function MultiDayEventsRow({
                     key={`${event.id}-${dayIndex}`}
                     event={event}
                     position={position}
-                    onClick={() => onEventClick?.(event.id)}
+                    onClick={/* Open details for this multi-day event when a handler is provided. */ () => onEventClick?.(event.id)}
                   />
                 );
               })}
               {dayIndex === 0 && hiddenCount > 0 && (
                 <button
-                  onClick={() => setShowAll(!showAll)}
+                  onClick={/* Toggle whether the overflow rows are visible. */ () => setShowAll(!showAll)}
                   className="h-6.5 mx-1 text-xs text-muted-foreground hover:text-foreground"
                 >
                   {showAll ? "Show less" : `+${hiddenCount} more`}

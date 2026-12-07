@@ -18,6 +18,7 @@ export interface TimePickerProps {
     placeholder?: string
 }
 
+/** Let the user choose a local time through a native time input in a popover. */
 export function TimePicker({
     value,
     onChange,
@@ -63,6 +64,7 @@ export function TimePicker({
                             type="time"
                             value={displayValue}
                             onChange={(e) => {
+                                // Report the time value as it changes.
                                 onChange?.(e.target.value)
                             }}
                             className="h-9 text-sm"
@@ -72,7 +74,7 @@ export function TimePicker({
                             variant="secondary"
                             size="sm"
                             className="mt-1 h-8 text-xs"
-                            onClick={() => setIsOpen(false)}
+                            onClick={/* Close the time selection popover. */ () => setIsOpen(false)}
                         >
                             Done
                         </Button>

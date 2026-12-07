@@ -34,6 +34,7 @@ const buttonVariants = cva(
   }
 )
 
+/** Render a shared button variant or pass its styling to a child element. */
 function Button({
   className,
   variant = "default",

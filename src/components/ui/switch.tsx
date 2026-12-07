@@ -3,6 +3,7 @@ import { Switch as SwitchPrimitive } from "radix-ui"
 
 import { cn } from "@/lib/utils"
 
+/** Render a toggle with a size-adjusted track and thumb. */
 function Switch({
   className,
   size = "default",

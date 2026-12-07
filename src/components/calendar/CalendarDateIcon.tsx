@@ -7,6 +7,7 @@ interface CalendarDateIconProps {
   onClick?: () => void;
 }
 
+/** Display the day and month in the requested calendar icon style. */
 export function CalendarDateIcon({ date, className = "", variant = "page", onClick }: CalendarDateIconProps) {
   const dayNumber = format(date, "d");
   const monthShort = format(date, "MMM").toUpperCase();

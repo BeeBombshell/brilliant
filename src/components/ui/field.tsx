@@ -5,6 +5,7 @@ import { cn } from "@/lib/utils"
 import { Label } from "@/components/ui/label"
 import { Separator } from "@/components/ui/separator"
 
+/** Group related form controls in a native fieldset. */
 function FieldSet({ className, ...props }: React.ComponentProps<"fieldset">) {
   return (
     <fieldset
@@ -15,6 +16,7 @@ function FieldSet({ className, ...props }: React.ComponentProps<"fieldset">) {
   )
 }
 
+/** Label a fieldset using the selected legend style. */
 function FieldLegend({
   className,
   variant = "legend",
@@ -30,6 +32,7 @@ function FieldLegend({
   )
 }
 
+/** Arrange a collection of form fields with consistent spacing. */
 function FieldGroup({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
@@ -59,6 +62,7 @@ const fieldVariants = cva("data-[invalid=true]:text-destructive gap-2 group/fiel
   },
 })
 
+/** Lay out a form control and its supporting text in the requested orientation. */
 function Field({
   className,
   orientation = "vertical",
@@ -75,6 +79,7 @@ function Field({
   )
 }
 
+/** Stack the text and control content inside a field. */
 function FieldContent({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
@@ -88,6 +93,7 @@ function FieldContent({ className, ...props }: React.ComponentProps<"div">) {
   )
 }
 
+/** Associate a text label with a form control. */
 function FieldLabel({
   className,
   ...props
@@ -105,6 +111,7 @@ function FieldLabel({
   )
 }
 
+/** Style the heading for a field that does not need a native label. */
 function FieldTitle({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
@@ -118,6 +125,7 @@ function FieldTitle({ className, ...props }: React.ComponentProps<"div">) {
   )
 }
 
+/** Display supporting instructions for a form field. */
 function FieldDescription({ className, ...props }: React.ComponentProps<"p">) {
   return (
     <p
@@ -133,6 +141,7 @@ function FieldDescription({ className, ...props }: React.ComponentProps<"p">) {
   )
 }
 
+/** Separate form sections with a line and optional caption. */
 function FieldSeparator({
   children,
   className,
@@ -160,6 +169,7 @@ function FieldSeparator({
   )
 }
 
+/** Render a field's validation feedback in an alert region. */
 function FieldError({
   className,
   children,
@@ -168,6 +178,7 @@ function FieldError({
 }: React.ComponentProps<"div"> & {
   errors?: Array<{ message?: string } | undefined>
 }) {
+  /** Prefer supplied content or build a list of distinct validation messages. */
   const content = useMemo(() => {
     if (children) {
       return children
@@ -178,7 +189,7 @@ function FieldError({
     }
 
     const uniqueErrors = [
-      ...new Map(errors.map((error) => [error?.message, error])).values(),
+      ...new Map(errors.map(/* Index the error by its message to eliminate duplicates. */ (error) => [error?.message, error])).values(),
     ]
 
     if (uniqueErrors?.length == 1) {
@@ -188,6 +199,7 @@ function FieldError({
     return (
       <ul className="ml-4 flex list-disc flex-col gap-1">
         {uniqueErrors.map(
+          // Render a list item for each distinct, nonempty error message.
           (error, index) =>
             error?.message && <li key={index}>{error.message}</li>
         )}

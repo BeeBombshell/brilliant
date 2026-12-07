@@ -25,6 +25,7 @@ interface ThreadHistoryPanelProps {
   trigger: ReactNode;
 }
 
+/** Show previous conversations and a control to start a new one. */
 export function ThreadHistoryPanel({
   threadsHistory,
   activeThreadId,
@@ -47,10 +48,10 @@ export function ThreadHistoryPanel({
             No previous threads
           </DropdownMenuItem>
         )}
-        {threadsHistory.map((t) => (
+        {threadsHistory.map(/* Render a conversation entry with its title and timestamp. */ (t) => (
           <DropdownMenuItem
             key={t.id}
-            onSelect={() => onSelectThread(t.id)}
+            onSelect={/* Activate this conversation from the history menu. */ () => onSelectThread(t.id)}
             className={`flex flex-col items-start gap-0.5 text-xs ${activeThreadId === t.id ? "bg-primary/10 text-primary" : ""
               }`}
           >

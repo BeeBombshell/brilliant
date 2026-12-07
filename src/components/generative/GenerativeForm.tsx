@@ -25,6 +25,7 @@ import { DatePicker } from "@/components/ui/date-picker";
 import { TimePicker } from "@/components/ui/time-picker";
 import { IconCheck, IconClipboard, IconSparkles } from "@tabler/icons-react";
 
+/** Reject unsupported Markdown URL schemes and protocol-relative links. */
 function safeMarkdownUrlTransform(url: string): string {
     const trimmed = url.trim();
     if (trimmed.length === 0) return "";
@@ -95,6 +96,7 @@ export type GenerativeFormProps = z.infer<typeof GenerativeFormSchema>;
 
 // --- Individual field renderers ---
 
+/** Render a single-line input with the type specified by the field schema. */
 function TextInputField({
     field,
     value,
@@ -113,7 +115,7 @@ function TextInputField({
             type={inputType}
             placeholder={field.placeholder ?? ""}
             value={value}
-            onChange={(e) => onChange(e.target.value)}
+            onChange={/* Pass the input's current text value to the field handler. */ (e) => onChange(e.target.value)}
             required={field.required ?? undefined}
             min={field.validation?.min ?? undefined}
             max={field.validation?.max ?? undefined}
@@ -125,6 +127,7 @@ function TextInputField({
     );
 }
 
+/** Render a multi-line field with the schema's placeholder and requirements. */
 function TextareaField({
     field,
     value,
@@ -138,7 +141,7 @@ function TextareaField({
         <Textarea
             placeholder={field.placeholder ?? ""}
             value={value}
-            onChange={(e) => onChange(e.target.value)}
+            onChange={/* Pass the input's current text value to the field handler. */ (e) => onChange(e.target.value)}
             required={field.required ?? undefined}
             rows={4}
             minLength={field.validation?.min ?? undefined}
@@ -148,6 +151,7 @@ function TextareaField({
     );
 }
 
+/** Render a dropdown for selecting one schema-defined value. */
 function SelectField({
     field,
     value,
@@ -163,7 +167,7 @@ function SelectField({
                 <SelectValue placeholder={field.placeholder ?? "Select an option…"} />
             </SelectTrigger>
             <SelectContent>
-                {field.options?.filter(opt => opt.value && opt.label).map((opt) => (
+                {field.options?.filter(/* Skip choices whose label or value is still missing. */ opt => opt.value && opt.label).map(/* Render a valid choice in the dropdown list. */ (opt) => (
                     <SelectItem key={opt.value!} value={opt.value!}>
                         {opt.label}
                     </SelectItem>
@@ -173,6 +177,7 @@ function SelectField({
     );
 }
 
+/** Render mutually exclusive options for a generated form field. */
 function RadioField({
     field,
     value,
@@ -184,7 +189,8 @@ function RadioField({
 }) {
     return (
         <RadioGroup value={value} onValueChange={onChange} className="grid gap-3">
-            {field.options?.filter(opt => opt.value && opt.label).map((opt) => {
+            {field.options?.filter(/* Skip choices whose label or value is still missing. */ opt => opt.value && opt.label).map((opt) => {
+                // Render one radio option with its selected styling and accessible label.
                 const optId = `${field.id ?? 'field'}-${opt.value}`;
                 const isSelected = value === opt.value;
                 return (
@@ -218,6 +224,7 @@ function RadioField({
     );
 }
 
+/** Render a boolean checkbox or a list of independently selectable choices. */
 function CheckboxField({
     field,
     value,
@@ -232,16 +239,18 @@ function CheckboxField({
     if (field.options && field.options.length > 0) {
         const selected = value ? value.split(",").filter(Boolean) : [];
 
+        /** Toggle an option in the comma-separated field value. */
         const toggle = (optValue: string) => {
             const next = selected.includes(optValue)
-                ? selected.filter((v) => v !== optValue)
+                ? selected.filter(/* Remove the option that was just unchecked. */ (v) => v !== optValue)
                 : [...selected, optValue];
             onChange(next.join(","));
         };
 
         return (
             <div className="grid gap-3">
-                {field.options.filter(opt => opt.value && opt.label).map((opt) => {
+                {field.options.filter(/* Skip choices whose label or value is still missing. */ opt => opt.value && opt.label).map((opt) => {
+                    // Render a checkbox option and its label.
                     const optId = `${field.id ?? 'field'}-${opt.value}`;
                     const isSelected = selected.includes(opt.value!);
                     return (
@@ -265,7 +274,7 @@ function CheckboxField({
                                 <Checkbox
                                     id={optId}
                                     checked={isSelected}
-                                    onCheckedChange={() => toggle(opt.value!)}
+                                    onCheckedChange={/* Toggle the value represented by this checkbox. */ () => toggle(opt.value!)}
                                     className="sr-only"
                                 />
                                 {isSelected && <IconCheck size={14} className="text-primary-foreground" />}
@@ -303,7 +312,7 @@ function CheckboxField({
                 <Checkbox
                     id={cbId}
                     checked={isChecked}
-                    onCheckedChange={(checked) => onChange(String(!!checked))}
+                    onCheckedChange={/* Store the checked state as a string in the form model. */ (checked) => onChange(String(!!checked))}
                     className="sr-only"
                 />
                 {isChecked && <IconCheck size={14} className="text-primary-foreground" />}
@@ -315,6 +324,7 @@ function CheckboxField({
     );
 }
 
+/** Render a boolean field as a labeled switch. */
 function SwitchField({
     field,
     value,
@@ -340,12 +350,13 @@ function SwitchField({
             <Switch
                 id={swId}
                 checked={value === "true"}
-                onCheckedChange={(checked) => onChange(String(!!checked))}
+                onCheckedChange={/* Store the checked state as a string in the form model. */ (checked) => onChange(String(!!checked))}
             />
         </div>
     );
 }
 
+/** Render a slider using the field's allowed numeric range. */
 function RangeField({
     field,
     value,
@@ -370,7 +381,7 @@ function RangeField({
                 min={min}
                 max={max}
                 value={value || String(min)}
-                onChange={(e) => onChange(e.target.value)}
+                onChange={/* Pass the input's current text value to the field handler. */ (e) => onChange(e.target.value)}
                 className="w-full accent-primary cursor-pointer h-2 rounded-full"
             />
         </div>
@@ -379,6 +390,7 @@ function RangeField({
 
 // --- Main field renderer ---
 
+/** Choose the input renderer and arrange the label and validation message. */
 function FormFieldRenderer({
     field,
     value,
@@ -448,7 +460,7 @@ function FormProgress({ current, total }: { current: number; total: number }) {
     if (total <= 1) return null;
     return (
         <div className="flex items-center gap-1.5 mb-1">
-            {Array.from({ length: total }, (_, i) => (
+            {Array.from({ length: total }, /* Render a progress segment with its current completion state. */ (_, i) => (
                 <div
                     key={i}
                     className={`h-1 flex-1 rounded-full transition-all duration-500 ${i < current
@@ -465,6 +477,7 @@ function FormProgress({ current, total }: { current: number; total: number }) {
 
 // --- Main GenerativeFormContent component ---
 
+/** Collect, validate, and submit streamed form fields within the current Tambo thread. */
 function GenerativeFormContent({
     title,
     description,
@@ -474,15 +487,18 @@ function GenerativeFormContent({
 }: GenerativeFormProps) {
     // Use useTamboComponentState to persist form values across re-renders during streaming
     const [persistedValues, setValues] = useTamboComponentState<Record<string, string>>("values", {});
+    /** Use an empty value map until Tambo provides persisted form state. */
     const values = useMemo(() => persistedValues ?? {}, [persistedValues]);
 
     // Keep a stable ref to current values so handleChange can read without stale closures.
     // (useTamboComponentState's setter doesn't support functional updaters)
     const valuesRef = useRef(values);
+    // Keep callbacks that read the ref in sync with the latest field values.
     useEffect(() => {
         valuesRef.current = values;
     }, [values]);
 
+    /** Resolve the stored value or schema default without replacing an intentional blank. */
     const getResolvedValue = useCallback((field: FormFieldDef) => {
         if (!field.id) return "";
         const persisted = values[field.id];
@@ -499,9 +515,11 @@ function GenerativeFormContent({
     // useTamboThreadInput now refers to the LOCAL provider we wrap around the form
     const { setValue: setInputValue, submit } = useTamboThreadInput();
 
+    /** Persist the changed field and clear its validation error. */
     const handleChange = useCallback((fieldId: string, value: string) => {
         setValues({ ...valuesRef.current, [fieldId]: value });
         // Clear error on change
+        // Remove only the changed field's error.
         setErrors((prev) => {
             if (!prev[fieldId]) return prev;
             const next = { ...prev };
@@ -510,8 +528,10 @@ function GenerativeFormContent({
         });
     }, [setValues]);
 
+    /** Validate the resolved form values against the field rules. */
     const validate = useCallback(() => {
         const newErrors: Record<string, string> = {};
+        // Record the applicable validation error for a known field.
         fields?.forEach((f) => {
             if (!f.id) return;
             const val = getResolvedValue(f);
@@ -541,6 +561,7 @@ function GenerativeFormContent({
         return newErrors;
     }, [fields, getResolvedValue]);
 
+    /** Validate the form and submit its completed values through Tambo. */
     const handleSubmit = useCallback(
         async (e: React.FormEvent) => {
             e.preventDefault();
@@ -552,8 +573,9 @@ function GenerativeFormContent({
             }
 
             const summary = (fields ?? [])
-                .filter((f) => f.id)
+                .filter(/* Exclude fields that have no ID yet. */ (f) => f.id)
                 .map((f) => {
+                    // Format one field's label and resolved value for the submitted message.
                     const val = getResolvedValue(f);
                     return `- **${f.label ?? f.id}**: ${val}`;
                 })
@@ -578,9 +600,10 @@ function GenerativeFormContent({
         [validate, fields, getResolvedValue, title, setInputValue, submit, setSubmitted, submitted, isSubmitting]
     );
 
+    /** Wait until the streamed form has enough information to render every field. */
     const isFormReady = useMemo(() => {
         if (!fields || fields.length === 0) return false;
-        return fields.every((f) => !!f.id && !!f.type && !!f.label);
+        return fields.every(/* Require an ID, input type, and label for this field. */ (f) => !!f.id && !!f.type && !!f.label);
     }, [fields]);
 
     // Build the field rendering function with optional width support
@@ -600,7 +623,7 @@ function GenerativeFormContent({
                 <FormFieldRenderer
                     field={field}
                     value={getResolvedValue(field)}
-                    onChange={(v) => handleChange(fieldId, v)}
+                    onChange={/* Save the new value under this field's ID. */ (v) => handleChange(fieldId, v)}
                     error={errors[fieldId]}
                 />
             </div>
@@ -623,7 +646,7 @@ function GenerativeFormContent({
                     </div>
                 </div>
                 <div className="p-5 space-y-4">
-                    {[1, 2, 3].map((i) => (
+                    {[1, 2, 3].map(/* Render one loading placeholder while the form streams. */ (i) => (
                         <div key={i} className="space-y-2">
                             <div className="h-3 w-24 rounded-md bg-muted/70 animate-pulse" />
                             <div className="h-10 rounded-xl bg-muted/50 animate-pulse" style={{ animationDelay: `${i * 150}ms` }} />
@@ -657,6 +680,7 @@ function GenerativeFormContent({
                 <div className="p-5">
                     <div className="space-y-3">
                         {fields.map((f) => {
+                            // Summarize a nonempty field value after submission.
                             if (!f.id) return null;
                             const val = getResolvedValue(f);
                             if (!val) return null;
@@ -706,6 +730,7 @@ function GenerativeFormContent({
                                         unwrapDisallowed
                                         urlTransform={safeMarkdownUrlTransform}
                                         components={{
+                                            /** Render allowed links in a new tab and retain plain text for rejected URLs. */
                                             a: ({ node, href, ...props }) => {
                                                 void node;
 
@@ -740,7 +765,8 @@ function GenerativeFormContent({
                     {hasSections ? (
                         <div className="space-y-8">
                             {sections.map((section, idx) => {
-                                const sectionFields = fields.filter((f) =>
+                                // Render one form section containing the fields it references.
+                                const sectionFields = fields.filter(/* Keep fields whose IDs are listed in this section. */ (f) =>
                                     f.id && section.fieldIds?.includes(f.id)
                                 );
                                 if (sectionFields.length === 0) return null;
@@ -762,7 +788,7 @@ function GenerativeFormContent({
                                             </div>
                                         </div>
                                         <div className={gridClass}>
-                                            {sectionFields.map((f, index) => renderField(f, index))}
+                                            {sectionFields.map(/* Render the field in its current position. */ (f, index) => renderField(f, index))}
                                         </div>
                                         {idx < sections.length - 1 && (
                                             <div className="border-b border-border/30" />
@@ -772,22 +798,24 @@ function GenerativeFormContent({
                             })}
                             {/* Render any fields not in any section */}
                             {(() => {
+                                // Render fields that were not assigned to any section.
                                 const sectionedIds = new Set(
-                                    sections.flatMap((s) => s.fieldIds ?? [])
+                                    sections.flatMap(/* Collect the field IDs assigned to this section. */ (s) => s.fieldIds ?? [])
                                 );
                                 const unsectioned = fields.filter(
+                                    // Keep fields that no section references.
                                     (f) => !f.id || !sectionedIds.has(f.id)
                                 );
                                 if (unsectioned.length === 0) return null;
                                 return (
                                     <div className={gridClass}>
-                                        {unsectioned.map((f, index) => renderField(f, index))}
+                                        {unsectioned.map(/* Render the field in its current position. */ (f, index) => renderField(f, index))}
                                     </div>
                                 );
                             })()}
                         </div>
                     ) : (
-                        <div className={gridClass}>{fields.map((f, index) => renderField(f, index))}</div>
+                        <div className={gridClass}>{fields.map(/* Render the field in its current position. */ (f, index) => renderField(f, index))}</div>
                     )}
                 </div>
 
@@ -812,6 +840,7 @@ function GenerativeFormContent({
     );
 }
 
+/** Supply thread input context so the generated form can submit a message. */
 export function GenerativeForm(props: GenerativeFormProps) {
     return (
         <TamboThreadInputProvider>

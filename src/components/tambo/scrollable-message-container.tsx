@@ -40,7 +40,7 @@ export const ScrollableMessageContainer = React.forwardRef<
   const messagesContent = useMemo(() => {
     if (!messages.length) return null;
 
-    return messages.map((message) => ({
+    return messages.map(/* Keep the message fields relevant to scroll updates. */ (message) => ({
       id: message.id,
       content: message.content,
       reasoning: message.reasoning,
@@ -48,6 +48,7 @@ export const ScrollableMessageContainer = React.forwardRef<
   }, [messages]);
 
   // Handle scroll events to detect user scrolling
+  /** Recalculate whether the user is close enough to the bottom to auto-scroll. */
   const handleScroll = useCallback(() => {
     if (!scrollContainerRef.current) return;
 
@@ -68,8 +69,10 @@ export const ScrollableMessageContainer = React.forwardRef<
   }, []);
 
   // Auto-scroll to bottom when message content changes
+  // Follow new output immediately while streaming and after a short delay otherwise.
   useEffect(() => {
     if (scrollContainerRef.current && messagesContent && shouldAutoscroll) {
+      /** Scroll the conversation container to its latest content. */
       const scroll = () => {
         if (scrollContainerRef.current) {
           scrollContainerRef.current.scrollTo({
@@ -85,7 +88,7 @@ export const ScrollableMessageContainer = React.forwardRef<
       } else {
         // For other updates, use a short delay to batch rapid changes
         const timeoutId = setTimeout(scroll, 50);
-        return () => clearTimeout(timeoutId);
+        return /* Cancel the delayed scroll during cleanup. */ () => clearTimeout(timeoutId);
       }
     }
   }, [messagesContent, isStreaming, shouldAutoscroll]);

@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 
+/** Render the application's About page. */
 export default function About() {
   return (
     <div className="min-h-screen bg-background text-foreground p-8">

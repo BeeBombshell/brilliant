@@ -3,6 +3,7 @@ import { formatISO } from 'date-fns';
 import type { CalendarEvent, EventColor } from '@/types/calendar';
 import { dateTimeHelpers } from '@/lib/calendarUtils';
 
+/** Manage the values and validation shared by event creation and editing. */
 export function useEventForm(initialEvent?: CalendarEvent) {
   const [title, setTitle] = useState(initialEvent?.title ?? '');
   const [description, setDescription] = useState(initialEvent?.description ?? '');
@@ -16,6 +17,7 @@ export function useEventForm(initialEvent?: CalendarEvent) {
   const [color, setColor] = useState<EventColor>(initialEvent?.color ?? 'blue');
   const [titleError, setTitleError] = useState('');
 
+  /** Require a title and usable dates before returning normalized event fields. */
   function validateAndGetData() {
     if (!title.trim()) {
       setTitleError('Event title is required');

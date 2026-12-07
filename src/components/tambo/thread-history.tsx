@@ -42,6 +42,7 @@ interface ThreadHistoryContextValue {
 const ThreadHistoryContext =
   React.createContext<ThreadHistoryContextValue | null>(null);
 
+/** Read the thread history context and enforce that its provider is present. */
 const useThreadHistoryContext = () => {
   const context = React.useContext(ThreadHistoryContext);
   if (!context) {
@@ -62,6 +63,7 @@ interface ThreadHistoryProps extends React.HTMLAttributes<HTMLDivElement> {
   position?: "left" | "right";
 }
 
+/** Provide thread loading, navigation, and sidebar state to the history controls. */
 const ThreadHistory = React.forwardRef<HTMLDivElement, ThreadHistoryProps>(
   (
     {
@@ -92,12 +94,14 @@ const ThreadHistory = React.forwardRef<HTMLDivElement, ThreadHistoryProps>(
     }, [isCollapsed]);
 
     // Focus search input when expanded from collapsed state
+    // Clear the search focus request after the sidebar expands.
     React.useEffect(() => {
       if (!isCollapsed && shouldFocusSearch) {
         setShouldFocusSearch(false);
       }
     }, [isCollapsed, shouldFocusSearch]);
 
+    /** Share thread data and sidebar controls with the history components. */
     const contextValue = React.useMemo(
       () => ({
         threads,
@@ -191,7 +195,7 @@ const ThreadHistoryHeader = React.forwardRef<
         Tambo Conversations
       </h2>
       <button
-        onClick={() => setIsCollapsed(!isCollapsed)}
+        onClick={/* Toggle the sidebar between expanded and collapsed. */ () => setIsCollapsed(!isCollapsed)}
         className={cn(
           `bg-container p-1 hover:bg-backdrop transition-colors rounded-md cursor-pointer absolute flex items-center justify-center`,
           position === "left" ? "right-1" : "left-0",
@@ -223,6 +227,7 @@ const ThreadHistoryNewButton = React.forwardRef<
   const { isCollapsed, startNewThread, refetch, onThreadChange } =
     useThreadHistoryContext();
 
+  /** Start a conversation, refresh the list, and notify the caller. */
   const handleNewThread = React.useCallback(
     async (e?: React.MouseEvent) => {
       if (e) e.stopPropagation();
@@ -238,7 +243,9 @@ const ThreadHistoryNewButton = React.forwardRef<
     [startNewThread, refetch, onThreadChange],
   );
 
+  // Install the new-thread keyboard shortcut on the document.
   React.useEffect(() => {
+    /** Start a new thread when Alt+Shift+N is pressed. */
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.altKey && event.shiftKey && event.key === "n") {
         event.preventDefault();
@@ -247,7 +254,7 @@ const ThreadHistoryNewButton = React.forwardRef<
     };
 
     document.addEventListener("keydown", handleKeyDown);
-    return () => document.removeEventListener("keydown", handleKeyDown);
+    return /* Remove the document keyboard listener during cleanup. */ () => document.removeEventListener("keydown", handleKeyDown);
   }, [handleNewThread]);
 
   return (
@@ -288,9 +295,11 @@ const ThreadHistorySearch = React.forwardRef<
     useThreadHistoryContext();
   const searchInputRef = React.useRef<HTMLInputElement>(null);
 
+  /** Expand the sidebar before focusing the search field. */
   const expandOnSearch = () => {
     if (isCollapsed) {
       setIsCollapsed(false);
+      // Focus the search input after the sidebar's transition.
       setTimeout(() => {
         searchInputRef.current?.focus();
       }, 300); // Wait for animation
@@ -332,7 +341,7 @@ const ThreadHistorySearch = React.forwardRef<
           className="pl-10 pr-4 py-2 w-full text-sm rounded-md bg-container focus:outline-none"
           placeholder="Search..."
           value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
+          onChange={/* Update the search query as the user types. */ (e) => setSearchQuery(e.target.value)}
         />
       </div>
     </div>
@@ -365,6 +374,7 @@ const ThreadHistoryList = React.forwardRef<
 
   // Handle click outside name editing input
   React.useEffect(() => {
+    /** End name editing when the user clicks outside the input. */
     const handleClickOutside = (event: MouseEvent) => {
       if (
         editingThread &&
@@ -377,6 +387,7 @@ const ThreadHistoryList = React.forwardRef<
 
     document.addEventListener("mousedown", handleClickOutside);
     return () => {
+      // Unsubscribe from outside-click events during cleanup.
       document.removeEventListener("mousedown", handleClickOutside);
     };
   }, [editingThread]);
@@ -385,12 +396,14 @@ const ThreadHistoryList = React.forwardRef<
   React.useEffect(() => {
     if (editingThread) {
       const timer = setTimeout(() => {
+        // Focus the thread name input.
         inputRef.current?.focus();
       }, 100);
-      return () => clearTimeout(timer);
+      return /* Cancel the pending focus when the edit state changes. */ () => clearTimeout(timer);
     }
   }, [editingThread]);
 
+  /** Cancel name editing on Escape. */
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === "Escape") {
       setEditingThread(null);
@@ -406,11 +419,13 @@ const ThreadHistoryList = React.forwardRef<
 
     const query = searchQuery.toLowerCase();
     return threads.threads.filter((thread: ThreadListItem) => {
+      // Match the normalized search query against a thread ID.
       const idMatches = thread.id.toLowerCase().includes(query);
       return idMatches;
     });
   }, [isCollapsed, threads, searchQuery]);
 
+  /** Switch to a thread and notify the caller of the change. */
   const handleSwitchThread = async (threadId: string, e?: React.MouseEvent) => {
     if (e) e.stopPropagation();
 
@@ -422,11 +437,13 @@ const ThreadHistoryList = React.forwardRef<
     }
   };
 
+  /** Open the name editor with the thread's fallback title. */
   const handleRename = (thread: ThreadListItem) => {
     setEditingThread(thread);
     setNewName(`Thread ${thread.id.substring(0, 8)}`);
   };
 
+  /** Handle a name submission while the current thread API lacks rename support. */
   const handleNameSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingThread) return;
@@ -476,10 +493,10 @@ const ThreadHistoryList = React.forwardRef<
   } else {
     content = (
       <div className="space-y-1">
-        {filteredThreads.map((thread: ThreadListItem) => (
+        {filteredThreads.map(/* Render a thread row with its current selection and name editing state. */ (thread: ThreadListItem) => (
           <div
             key={thread.id}
-            onClick={async () => await handleSwitchThread(thread.id)}
+            onClick={/* Switch to the conversation represented by this row. */ async () => await handleSwitchThread(thread.id)}
             className={cn(
               "p-2 rounded-md hover:bg-backdrop cursor-pointer group flex items-center justify-between",
               currentThreadId === thread.id ? "bg-muted" : "",
@@ -496,10 +513,10 @@ const ThreadHistoryList = React.forwardRef<
                     ref={inputRef}
                     type="text"
                     value={newName}
-                    onChange={(e) => setNewName(e.target.value)}
+                    onChange={/* Store the proposed thread name. */ (e) => setNewName(e.target.value)}
                     onKeyDown={handleKeyDown}
                     className="w-full bg-background px-1 text-sm font-medium focus:outline-none rounded-sm"
-                    onClick={(e) => e.stopPropagation()}
+                    onClick={/* Keep input clicks from activating the thread row. */ (e) => e.stopPropagation()}
                     placeholder="Thread name..."
                   />
                   <p className="text-xs text-muted-foreground truncate">
@@ -567,7 +584,7 @@ const ThreadOptionsDropdown = ({
       <DropdownMenu.Trigger asChild>
         <button
           className="p-1 hover:bg-backdrop rounded-md opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
-          onClick={(e) => e.stopPropagation()}
+          onClick={/* Keep opening the options menu from activating the thread row. */ (e) => e.stopPropagation()}
         >
           <MoreHorizontal className="h-4 w-4 text-muted-foreground" />
         </button>
@@ -581,6 +598,7 @@ const ThreadOptionsDropdown = ({
           <DropdownMenu.Item
             className="flex items-center gap-2 px-2 py-1.5 text-foreground hover:bg-backdrop rounded-sm cursor-pointer outline-none transition-colors"
             onClick={(e) => {
+              // Start name editing without activating the thread row.
               e.stopPropagation();
               onRename(thread);
             }}

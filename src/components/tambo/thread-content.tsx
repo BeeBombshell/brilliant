@@ -80,6 +80,7 @@ const ThreadContent = React.forwardRef<HTMLDivElement, ThreadContentProps>(
     const { messages, isIdle } = useTambo() as any;
     const isGenerating = !isIdle;
 
+    /** Publish the current timeline state to child components. */
     const contextValue = React.useMemo(
       () => ({
         messages,
@@ -129,13 +130,14 @@ const ThreadContentMessages = React.forwardRef<
   const { messages, isGenerating, variant } = useThreadContentContext();
 
   const filteredMessages = messages.filter((message, index) => {
+    // Filter internal messages and tool-result-only entries out of the timeline.
     if (message.role === "system") return false;
     // Hide messages that only contain tool_result content blocks.
     // These are consumed by ToolcallInfo on the preceding tool_use message
     // and shouldn't render as standalone message bubbles.
     if (
       message.content.length > 0 &&
-      (message.content as any[]).every((block) => block.type === "tool_result")
+      (message.content as any[]).every(/* Check whether this content block only carries a tool result. */ (block) => block.type === "tool_result")
     ) {
       return false;
     }
@@ -163,6 +165,7 @@ const ThreadContentMessages = React.forwardRef<
       {...props}
     >
       {filteredMessages.map((message, index) => {
+        // Render a message using the layout for its conversation role.
         const messageContentClassName =
           message.role === "assistant"
             ? "text-foreground font-sans"
@@ -195,6 +198,7 @@ const ThreadContentMessages = React.forwardRef<
                 <ReasoningInfo />
                 <MessageImages />
                 {(message.content as any[]).map((block, blockIndex) => {
+                  // Render the message content using the component for its block type.
                   switch (block.type) {
                     case "text":
                     case "resource":

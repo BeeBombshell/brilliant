@@ -18,19 +18,22 @@ const colorClasses: Record<string, string> = {
   gray: "bg-slate-500",
 };
 
+/** Show events in progress and those that are coming up next. */
 export function HappeningNowSidebar({ events, onEventClick }: HappeningNowSidebarProps) {
   const [now, setNow] = useState(new Date());
 
   // Update current time every 30 seconds to refresh "happening now" status
   useEffect(() => {
     const interval = setInterval(() => {
+      // Advance the sidebar's reference time to now.
       setNow(new Date());
     }, 30000); // Update every 30 seconds
 
-    return () => clearInterval(interval);
+    return /* Stop updating the clock when the effect is cleaned up. */ () => clearInterval(interval);
   }, []);
 
   const currentEvents = events.filter(event => {
+    // Keep events whose time spans contain the current time.
     const start = parseISO(event.startDate);
     const end = parseISO(event.endDate);
     return isWithinInterval(now, { start, end });
@@ -38,10 +41,11 @@ export function HappeningNowSidebar({ events, onEventClick }: HappeningNowSideba
 
   const upcomingEvents = events
     .filter(event => {
+      // Keep events that have yet to start.
       const start = parseISO(event.startDate);
       return start > now;
     })
-    .sort((a, b) => parseISO(a.startDate).getTime() - parseISO(b.startDate).getTime())
+    .sort(/* Sort upcoming events by start time. */ (a, b) => parseISO(a.startDate).getTime() - parseISO(b.startDate).getTime())
     .slice(0, 3);
 
   return (
@@ -68,13 +72,14 @@ export function HappeningNowSidebar({ events, onEventClick }: HappeningNowSideba
         {currentEvents.length > 0 ? (
           <div className="space-y-3">
             {currentEvents.map(event => {
+              // Render a current event with its start and end times.
               const start = parseISO(event.startDate);
               const end = parseISO(event.endDate);
 
               return (
                 <button
                   key={event.id}
-                  onClick={() => onEventClick(event.id)}
+                  onClick={/* Open the event from the sidebar. */ () => onEventClick(event.id)}
                   className="w-full space-y-2 rounded-lg border bg-card p-3 text-left transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   <div className="flex items-start gap-2">
@@ -111,12 +116,13 @@ export function HappeningNowSidebar({ events, onEventClick }: HappeningNowSideba
           <h3 className="mb-3 text-sm font-semibold text-muted-foreground">Coming Up</h3>
           <div className="space-y-2">
             {upcomingEvents.map(event => {
+              // Render an upcoming event with its scheduled start time.
               const start = parseISO(event.startDate);
 
               return (
                 <button
                   key={event.id}
-                  onClick={() => onEventClick(event.id)}
+                  onClick={/* Open the event from the sidebar. */ () => onEventClick(event.id)}
                   className="w-full space-y-1 rounded-md border bg-card p-2.5 text-left transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   <div className="flex items-start gap-2">

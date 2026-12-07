@@ -12,6 +12,7 @@ import { cn } from "@/lib/utils"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { IconChevronLeft, IconChevronRight, IconChevronDown } from "@tabler/icons-react"
 
+/** Configure the day picker with the project's layout, controls, and locale. */
 function Calendar({
   className,
   classNames,
@@ -39,6 +40,7 @@ function Calendar({
       captionLayout={captionLayout}
       locale={locale}
       formatters={{
+        /** Format the month dropdown label in the configured locale. */
         formatMonthDropdown: (date) =>
           date.toLocaleString(locale?.code, { month: "short" }),
         ...formatters,
@@ -134,6 +136,7 @@ function Calendar({
         ...classNames,
       }}
       components={{
+        /** Wrap the calendar grid and attach the day picker's root reference. */
         Root: ({ className, rootRef, ...props }) => {
           return (
             <div
@@ -144,6 +147,7 @@ function Calendar({
             />
           )
         },
+        /** Select a chevron icon for the navigation direction. */
         Chevron: ({ className, orientation, ...props }) => {
           if (orientation === "left") {
             return (
@@ -161,9 +165,11 @@ function Calendar({
             <IconChevronDown className={cn("size-4", className)} {...props} />
           )
         },
+        /** Pass the calendar locale to its custom day button. */
         DayButton: ({ ...props }) => (
           <CalendarDayButton locale={locale} {...props} />
         ),
+        /** Align the week number with the calendar's day cells. */
         WeekNumber: ({ children, ...props }) => {
           return (
             <td {...props}>
@@ -180,6 +186,7 @@ function Calendar({
   )
 }
 
+/** Render a date button with visible selection and range states. */
 function CalendarDayButton({
   className,
   day,
@@ -190,6 +197,7 @@ function CalendarDayButton({
   const defaultClassNames = getDefaultClassNames()
 
   const ref = React.useRef<HTMLButtonElement>(null)
+  // Move DOM focus to the date selected by keyboard navigation.
   React.useEffect(() => {
     if (modifiers.focused) ref.current?.focus()
   }, [modifiers.focused])

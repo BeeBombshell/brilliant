@@ -11,16 +11,19 @@ import {
 import { Button } from "@/components/ui/button";
 import { IconChevronDown, IconMoon, IconSun, IconLogout } from "@tabler/icons-react";
 
+/** Show the signed-in user's menu with theme and logout controls. */
 export function UserMenu() {
   const { user, logout } = useGoogleAuth();
   // Use lazy initializer to avoid calling setState in an effect
   const [theme, setTheme] = useState<"light" | "dark">(() => {
+    // Read the initial theme from the page's existing classes.
     // Check initial theme from document
     const isDark = document.documentElement.classList.contains("dark") ||
       document.body.classList.contains("dark");
     return isDark ? "dark" : "light";
   });
 
+  /** Toggle the color theme and apply it to the document root and body. */
   const toggleTheme = () => {
     const newTheme = theme === "dark" ? "light" : "dark";
     setTheme(newTheme);

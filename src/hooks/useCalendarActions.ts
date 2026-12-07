@@ -20,8 +20,10 @@ import {
   emitCalendarActionEffectAtom,
 } from "@/state/calendarEffects";
 
+/** Create a UTC timestamp for a calendar action. */
 const nowIso = () => new Date().toISOString();
 
+/** Expose calendar edits, undo and redo, and view navigation. */
 export function useCalendarActions() {
   const [events, setEvents] = useAtom(eventsAtom);
   const [, setSelectedEventId] = useAtom(selectedEventIdAtom);
@@ -32,6 +34,7 @@ export function useCalendarActions() {
   const [, executeAction] = useAtom(executeCalendarActionAtom);
   const [, emitEffect] = useAtom(emitCalendarActionEffectAtom);
 
+  /** Assign an ID to the new event and record the creation for history and sync. */
   const addEvent = useCallback(
     (partial: Omit<CalendarEvent, "id">) => {
       const event: CalendarEvent = { ...partial, id: uuid() };
@@ -43,20 +46,23 @@ export function useCalendarActions() {
         payload: { event },
       };
 
+      // Append the created event to the current calendar.
       setEvents((prev) => [...prev, event]);
       executeAction(action);
     },
     [executeAction, setEvents],
   );
 
+  /** Apply a caller-supplied edit and record the previous and updated event. */
   const updateEvent = useCallback(
     (
       id: string,
       updater: (event: CalendarEvent) => CalendarEvent,
       explanation?: string,
     ) => {
+      // Locate the event and queue its edit before replacing it in state.
       setEvents((prev) => {
-        const existing = prev.find((e) => e.id === id);
+        const existing = prev.find(/* Find the calendar event with the requested ID. */ (e) => e.id === id);
         if (!existing) return prev;
         const updated = updater(existing);
 
@@ -70,16 +76,18 @@ export function useCalendarActions() {
         };
 
         executeAction(action);
-        return prev.map((e) => (e.id === id ? updated : e));
+        return prev.map(/* Replace the matching event with its updated version. */ (e) => (e.id === id ? updated : e));
       });
     },
     [executeAction, setEvents],
   );
 
+  /** Delete an event, record it for undo and sync, and clear its selection. */
   const deleteEvent = useCallback(
     (id: string, explanation?: string) => {
+      // Record the deleted event before removing it from state.
       setEvents((prev) => {
-        const existing = prev.find((e) => e.id === id);
+        const existing = prev.find(/* Find the calendar event with the requested ID. */ (e) => e.id === id);
         if (!existing) return prev;
 
         const action: CalendarAction = {
@@ -92,17 +100,20 @@ export function useCalendarActions() {
         };
 
         executeAction(action);
-        return prev.filter((e) => e.id !== id);
+        return prev.filter(/* Keep events other than the one being removed. */ (e) => e.id !== id);
       });
+      // Clear the selection only if it points to the deleted event.
       setSelectedEventId((current) => (current === id ? null : current));
     },
     [executeAction, setEvents, setSelectedEventId],
   );
 
+  /** Move the event to the requested dates and record the change. */
   const moveEvent = useCallback(
     (id: string, newStart: string, newEnd: string, explanation?: string) => {
+      // Capture the event before and after moving it for undo and sync.
       setEvents((prev) => {
-        const existing = prev.find((e) => e.id === id);
+        const existing = prev.find(/* Find the calendar event with the requested ID. */ (e) => e.id === id);
         if (!existing) return prev;
         const after: CalendarEvent = {
           ...existing,
@@ -120,7 +131,7 @@ export function useCalendarActions() {
         };
 
         executeAction(action);
-        return prev.map((e) => (e.id === id ? after : e));
+        return prev.map(/* Replace the original event with the moved event. */ (e) => (e.id === id ? after : e));
       });
     },
     [executeAction, setEvents],
@@ -175,15 +186,16 @@ export function useCalendarActions() {
     })();
 
     // Apply state changes at the top level (not inside updater callbacks)
+    // Restore the local calendar state that preceded the last action.
     setEvents((prevEvents) => {
       switch (last.type) {
         case "ADD_EVENT":
-          return prevEvents.filter((e) => e.id !== last.payload.event.id);
+          return prevEvents.filter(/* Remove the event added by the action being undone. */ (e) => e.id !== last.payload.event.id);
         case "DELETE_EVENT":
           return [...prevEvents, last.payload.event];
         case "UPDATE_EVENT":
         case "MOVE_EVENT":
-          return prevEvents.map((e) =>
+          return prevEvents.map(/* Restore the event's saved state before the edit or move. */ (e) =>
             e.id === last.payload.after.id ? last.payload.before : e,
           );
         default:
@@ -191,7 +203,9 @@ export function useCalendarActions() {
       }
     });
 
+    // Remove the undone action from active history.
     setHistory((prev) => prev.slice(0, -1));
+    // Save the undone action for redo.
     setRedoStack((prev) => [...prev, last]);
     emitEffect(inverseAction);
   }, [history, emitEffect, setEvents, setHistory, setRedoStack]);
@@ -205,15 +219,16 @@ export function useCalendarActions() {
 
     const last = redoStack[redoStack.length - 1];
 
+    // Reapply the saved action to the current local events.
     setEvents((prevEvents) => {
       switch (last.type) {
         case "ADD_EVENT":
           return [...prevEvents, last.payload.event];
         case "DELETE_EVENT":
-          return prevEvents.filter((e) => e.id !== last.payload.event.id);
+          return prevEvents.filter(/* Remove the event whose deletion is being redone. */ (e) => e.id !== last.payload.event.id);
         case "UPDATE_EVENT":
         case "MOVE_EVENT":
-          return prevEvents.map((e) =>
+          return prevEvents.map(/* Restore the event's saved state after the edit or move. */ (e) =>
             e.id === last.payload.before.id ? last.payload.after : e,
           );
         default:
@@ -221,7 +236,9 @@ export function useCalendarActions() {
       }
     });
 
+    // Add the reapplied action to calendar history.
     setHistory((prev) => [...prev, last]);
+    // Remove the action just reapplied from the redo stack.
     setRedoStack((prev) => prev.slice(0, -1));
 
     emitEffect({
@@ -233,6 +250,7 @@ export function useCalendarActions() {
     });
   }, [redoStack, emitEffect, setEvents, setHistory, setRedoStack]);
 
+  /** Set the active calendar view. */
   const changeView = useCallback(
     (nextView: CalendarView) => {
       setView(nextView);
@@ -240,6 +258,7 @@ export function useCalendarActions() {
     [setView],
   );
 
+  /** Set the calendar's selected date. */
   const changeDate = useCallback(
     (date: Date) => {
       setSelectedDate(date);

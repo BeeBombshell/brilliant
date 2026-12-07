@@ -38,6 +38,7 @@ interface GoogleUser {
 
 const GoogleAuthContext = createContext<GoogleAuthContextType | null>(null);
 
+/** Manage Google sign-in, user information, and token lifetime for the app. */
 export function GoogleAuthProvider({ children }: { children: React.ReactNode }) {
     const [isAuthenticated, setIsAuthenticated] = useState(false);
     const [user, setUser] = useState<GoogleUser | null>(null);
@@ -47,6 +48,7 @@ export function GoogleAuthProvider({ children }: { children: React.ReactNode }) 
     const [tokenClient, setTokenClient] = useState<google.accounts.oauth2.TokenClient | null>(null);
     const [sessionExpired, setSessionExpired] = useState(false);
 
+    // Derive authentication status from the presence of an access token.
     useEffect(() => {
         setIsAuthenticated(Boolean(accessToken));
     }, [accessToken]);
@@ -59,10 +61,12 @@ export function GoogleAuthProvider({ children }: { children: React.ReactNode }) 
             return;
         }
 
+        /** Initialize the Google API and OAuth clients, then restore authentication. */
         const loadScripts = async () => {
             try {
                 // 1. Load GAPI
                 await new Promise<void>((resolve, reject) => {
+                    // Load the Google API script only if it is missing.
                     if (window.gapi) {
                         resolve();
                         return;
@@ -71,15 +75,17 @@ export function GoogleAuthProvider({ children }: { children: React.ReactNode }) 
                     script.src = "https://apis.google.com/js/api.js";
                     script.async = true;
                     script.defer = true;
-                    script.onload = () => resolve();
-                    script.onerror = (e) => reject(e);
+                    script.onload = /* Resolve the Google API script request when it loads. */ () => resolve();
+                    script.onerror = /* Reject the Google API script request on a load error. */ (e) => reject(e);
                     document.body.appendChild(script);
                 });
 
                 // 2. Initialize GAPI Client
                 await new Promise<void>((resolve) => {
+                    // Wait for the Google API client module to initialize.
                     gapi.load("client", {
                         callback: resolve,
+                        /** Report a failure to load the Google API client module. */
                         onerror: () => console.error("GAPI load error"),
                     });
                 });
@@ -91,6 +97,7 @@ export function GoogleAuthProvider({ children }: { children: React.ReactNode }) 
 
                 // 3. Load GIS
                 await new Promise<void>((resolve, reject) => {
+                    // Load Google Identity Services only if its OAuth client is missing.
                     if (window.google?.accounts?.oauth2) {
                         resolve();
                         return;
@@ -99,8 +106,8 @@ export function GoogleAuthProvider({ children }: { children: React.ReactNode }) 
                     script.src = "https://accounts.google.com/gsi/client";
                     script.async = true;
                     script.defer = true;
-                    script.onload = () => resolve();
-                    script.onerror = (e) => reject(e);
+                    script.onload = /* Resolve the Identity Services script request when it loads. */ () => resolve();
+                    script.onerror = /* Reject the Identity Services script request on a load error. */ (e) => reject(e);
                     document.body.appendChild(script);
                 });
 
@@ -108,6 +115,7 @@ export function GoogleAuthProvider({ children }: { children: React.ReactNode }) 
                 const client = google.accounts.oauth2.initTokenClient({
                     client_id: GOOGLE_CLIENT_ID,
                     scope: SCOPES,
+                    /** Complete sign-in when Google returns an access token. */
                     callback: (response: google.accounts.oauth2.TokenResponse) => {
                         if (response.access_token) {
                             handleLoginSuccess(response);
@@ -158,7 +166,7 @@ export function GoogleAuthProvider({ children }: { children: React.ReactNode }) 
         loadScripts();
 
         // Cleanup isn't strict here as scripts persist, but good practice to clear state
-        return () => {
+        return /* Keep the shared Google scripts available when the effect is cleaned up. */ () => {
             // no-op
         };
         // NOTE: handleLoginSuccess is intentionally excluded from deps.
@@ -167,6 +175,7 @@ export function GoogleAuthProvider({ children }: { children: React.ReactNode }) 
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
+    /** Request the signed-in user's profile with the current access token. */
     const fetchAndSetUser = async (accessToken: string) => {
         try {
             const userInfoResponse = await fetch("https://www.googleapis.com/oauth2/v3/userinfo", {
@@ -185,6 +194,7 @@ export function GoogleAuthProvider({ children }: { children: React.ReactNode }) 
         }
     };
 
+    /** Store the new token and expiration and load the user's profile. */
     const handleLoginSuccess = async (response: google.accounts.oauth2.TokenResponse) => {
         const expiresIn = parseInt(response.expires_in) * 1000;
         const expirationTime = Date.now() + expiresIn;
@@ -202,6 +212,7 @@ export function GoogleAuthProvider({ children }: { children: React.ReactNode }) 
 
     };
 
+    /** Request a Google access token after both browser clients are ready. */
     const login = useCallback(() => {
         if (!tokenClient) {
             console.error("Token client not initialized");
@@ -216,10 +227,12 @@ export function GoogleAuthProvider({ children }: { children: React.ReactNode }) 
         }
     }, [tokenClient]);
 
+    /** Revoke the saved token and clear local authentication state. */
     const logout = useCallback(() => {
         const token = localStorage.getItem("google_access_token");
         if (token) {
             google.accounts.oauth2.revoke(token, () => {
+                // Report that Google revoked consent for the token.
                 console.log('Consent revoked');
             });
         }
@@ -234,15 +247,18 @@ export function GoogleAuthProvider({ children }: { children: React.ReactNode }) 
         setSessionExpired(false);
     }, []);
 
+    /** Dismiss the expired-session state. */
     const clearSessionExpired = useCallback(() => {
         setSessionExpired(false);
     }, []);
 
     // Token expiration handling: Instead of silent refresh, set sessionExpired flag
     // to prompt user for re-authentication (see AUTHENTICATION LIMITATION above)
+    // Schedule a session-expiration check with an early buffer.
     useEffect(() => {
         if (!accessToken || !tokenExpiration) return;
 
+        /** Clear stale credentials and flag the session when its expiration buffer begins. */
         const checkExpiration = () => {
             const now = Date.now();
             // Set expired 1 minute before actual expiration for buffer
@@ -264,7 +280,7 @@ export function GoogleAuthProvider({ children }: { children: React.ReactNode }) 
         const timeUntilExpiry = tokenExpiration - Date.now() - 60_000;
         if (timeUntilExpiry > 0) {
             const timeoutId = window.setTimeout(checkExpiration, timeUntilExpiry);
-            return () => window.clearTimeout(timeoutId);
+            return /* Cancel the expiration check when the token changes or the provider unmounts. */ () => window.clearTimeout(timeoutId);
         }
     }, [accessToken, tokenExpiration]);
 
@@ -275,6 +291,7 @@ export function GoogleAuthProvider({ children }: { children: React.ReactNode }) 
     );
 }
 
+/** Access Google authentication state and actions from the provider. */
 // eslint-disable-next-line react-refresh/only-export-components
 export function useGoogleAuth() {
     const context = useContext(GoogleAuthContext);

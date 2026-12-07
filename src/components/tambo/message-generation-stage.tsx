@@ -15,6 +15,7 @@ export interface GenerationStageProps extends React.HTMLAttributes<HTMLDivElemen
   showLabel?: boolean;
 }
 
+/** Show Tambo's waiting or streaming status while a response is active. */
 export function MessageGenerationStage({
   className,
   showLabel = true,

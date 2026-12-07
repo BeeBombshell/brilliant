@@ -10,11 +10,12 @@ import { EventCard } from "@/components/calendar/EventCard";
 import { isMultiDayEvent, groupOverlappingEvents, getEventBlockStyle, getMultiDayPosition } from "@/lib/eventLayoutUtils";
 import { MultiDayEventBadge } from "@/components/calendar/MultiDayEventBadge";
 
-const HOURS = Array.from({ length: 24 }, (_, i) => i);
+const HOURS = Array.from({ length: 24 }, /* Use the index as the hour of the day. */ (_, i) => i);
 const minutesInDay = 24 * 60;
 const HOUR_HEIGHT = 96; // 96px per hour (Big Calendar standard)
 const DRAG_THRESHOLD = 5; // pixels - minimum movement to be considered a drag
 
+/** Render the selected day and let users create events from the time grid. */
 export function CalendarDayView() {
   const [selectedDate] = useAtom(selectedDateAtom);
   const [events] = useAtom(expandedEventsAtom);
@@ -35,6 +36,7 @@ export function CalendarDayView() {
 
   // Filter events for this day - memoized to provide stable references
   const allDayEvents = useMemo(() => events.filter(event => {
+    // Include events that overlap either boundary of the selected day.
     const start = parseISO(event.startDate);
     const end = parseISO(event.endDate);
     const dayStartTime = startOfDay(selectedDate);
@@ -45,12 +47,15 @@ export function CalendarDayView() {
   }), [events, selectedDate]);
 
   // Separate multi-day and single-day events
+  /** Collect multi-day events for the banner above the time grid. */
   const multiDayEvents = useMemo(() => allDayEvents.filter(isMultiDayEvent), [allDayEvents]);
-  const singleDayEvents = useMemo(() => allDayEvents.filter(event => !isMultiDayEvent(event)), [allDayEvents]);
+  /** Collect the events that belong in the time grid. */
+  const singleDayEvents = useMemo(() => allDayEvents.filter(/* Exclude events already shown in the multi-day banner. */ event => !isMultiDayEvent(event)), [allDayEvents]);
 
   // Group overlapping single-day events for side-by-side layout
   const eventColumns = useMemo(() => groupOverlappingEvents(singleDayEvents, selectedDate), [singleDayEvents, selectedDate]);
 
+  /** Capture the pointer and record the drag origin in grid coordinates. */
   const handlePointerDown: React.PointerEventHandler<HTMLDivElement> = event => {
     const container = event.currentTarget;
     const rect = container.getBoundingClientRect();
@@ -61,6 +66,7 @@ export function CalendarDayView() {
     container.setPointerCapture(event.pointerId);
   };
 
+  /** Update the provisional selection as the pointer moves across the grid. */
   const handlePointerMove: React.PointerEventHandler<HTMLDivElement> = event => {
     if (dragStartY == null) return;
     const container = event.currentTarget;
@@ -74,6 +80,7 @@ export function CalendarDayView() {
     }
   };
 
+  /** Turn a click or completed drag into a draft event and release pointer capture. */
   const handlePointerUp: React.PointerEventHandler<HTMLDivElement> = event => {
     const container = event.currentTarget;
     if (dragStartY == null || dragCurrentY == null) {
@@ -149,12 +156,12 @@ export function CalendarDayView() {
             <div className="flex border-b">
               <div className="w-12 sm:w-18 border-r" />
               <div className="flex flex-1 flex-col gap-1 py-1 px-2">
-                {multiDayEvents.map(event => (
+                {multiDayEvents.map(/* Render an event segment in the multi-day banner. */ event => (
                   <MultiDayEventBadge
                     key={event.id}
                     event={event}
                     position={getMultiDayPosition(event, selectedDate)}
-                    onClick={() => setSelectedEventId(event.id)}
+                    onClick={/* Open the selected event's details. */ () => setSelectedEventId(event.id)}
                   />
                 ))}
               </div>
@@ -164,7 +171,7 @@ export function CalendarDayView() {
           <div className="flex min-w-full flex-1">
             {/* Hour labels column */}
             <div className="sticky left-0 z-30 w-12 sm:w-18 flex-none border-r bg-background text-right text-xs text-muted-foreground">
-              {HOURS.map((hour, index) => (
+              {HOURS.map(/* Render an hour label in the time gutter. */ (hour, index) => (
                 <div key={hour} className="relative" style={{ height: `${HOUR_HEIGHT}px` }}>
                   {index !== 0 && (
                     <div className="absolute -top-3 right-2 flex h-6 items-center">
@@ -183,7 +190,7 @@ export function CalendarDayView() {
                 onPointerMove={handlePointerMove}
                 onPointerUp={handlePointerUp}
               >
-                {HOURS.map((hour, index) => (
+                {HOURS.map(/* Render an hour-sized cell in the time grid. */ (hour, index) => (
                   <div
                     key={hour}
                     className="relative"
@@ -213,6 +220,7 @@ export function CalendarDayView() {
 
                 {/* Events with overlap support */}
                 {eventColumns.map((column) => {
+                  // Size and position an event card within its overlap column.
                   const event = column.event;
                   const start = parseISO(event.startDate);
                   const end = parseISO(event.endDate);
@@ -228,8 +236,8 @@ export function CalendarDayView() {
                       key={event.id}
                       event={event}
                       durationMinutes={durationMinutes}
-                      onClick={() => setSelectedEventId(event.id)}
-                      onPointerDown={(e) => e.stopPropagation()}
+                      onClick={/* Open the selected event's details. */ () => setSelectedEventId(event.id)}
+                      onPointerDown={/* Keep interaction with an event card from starting an event-selection drag. */ (e) => e.stopPropagation()}
                       style={{
                         top: blockStyle.top,
                         left: blockStyle.left,
@@ -245,7 +253,7 @@ export function CalendarDayView() {
           </div>
         </div>
 
-        <HappeningNowSidebar events={events} onEventClick={(id) => setSelectedEventId(id)} />
+        <HappeningNowSidebar events={events} onEventClick={/* Open the selected event's details. */ (id) => setSelectedEventId(id)} />
       </div>
     </>
   );

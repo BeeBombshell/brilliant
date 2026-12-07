@@ -37,6 +37,7 @@ const dotColorClasses: Record<string, string> = {
   gray: "text-slate-600",
 };
 
+/** Render a segment of a multi-day event with styling based on its position. */
 export function MultiDayEventBadge({
   event,
   position,

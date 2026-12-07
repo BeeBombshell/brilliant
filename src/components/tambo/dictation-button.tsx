@@ -18,15 +18,18 @@ export default function DictationButton() {
   const { setValue } = useTamboThreadInput();
   const lastProcessedTranscriptRef = useRef<string>("");
 
+  /** Reset transcript tracking and begin recording. */
   const handleStartRecording = () => {
     lastProcessedTranscriptRef.current = "";
     startRecording();
   };
 
+  /** End the current dictation recording. */
   const handleStopRecording = () => {
     stopRecording();
   };
 
+  // Append fresh dictation text while ignoring repeated transcript updates.
   useEffect(() => {
     const nextTranscript = transcript?.trim();
     if (!nextTranscript) return;
@@ -36,6 +39,7 @@ export default function DictationButton() {
 
     lastProcessedTranscriptRef.current = nextTranscript;
 
+    // Merge the new transcript with the existing input, accounting for repeated prefixes.
     setValue((prevValue) => {
       let toAppend = nextTranscript;
 

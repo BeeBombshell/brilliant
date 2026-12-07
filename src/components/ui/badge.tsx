@@ -23,6 +23,7 @@ const badgeVariants = cva(
   }
 )
 
+/** Display a compact label, optionally applying badge styling to a child. */
 function Badge({
   className,
   variant = "default",

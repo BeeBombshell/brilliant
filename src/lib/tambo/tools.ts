@@ -48,7 +48,7 @@ function buildCalendarEvent(fields: {
     endDate: fields.endDateTime,
     description: fields.description,
     location: fields.location,
-    attendees: fields.attendees?.map((email) => ({ email })),
+    attendees: fields.attendees?.map(/* Convert the attendee email to a local attendee record. */ (email) => ({ email })),
     color: (fields.color as EventColor) ?? "blue",
     meetingLinkRequested: fields.meetingLinkRequested,
     meta: { source: "ai" },
@@ -70,6 +70,7 @@ function applyAction(
   store.set(executeCalendarActionAtom, action);
 }
 
+/** Store the resulting events and record their actions as a batch. */
 function applyActions(
   store: ReturnType<typeof getDefaultStore>,
   actions: CalendarAction[],
@@ -100,6 +101,7 @@ const createCalendarEvent = defineTool({
     "Create a single new event. For multiple creates/updates/deletes, use batchCalendarUpdate instead.",
   inputSchema: CreateEventSchema,
   outputSchema: CreateEventOutputSchema,
+  /** Create an event from Tambo's supplied details and enqueue it for sync. */
   tool: async ({
     summary,
     startDateTime,
@@ -132,7 +134,7 @@ const createCalendarEvent = defineTool({
       payload: { event },
     };
 
-    applyAction(store, action, (prev) => [...prev, event]);
+    applyAction(store, action, /* Append the event created by Tambo to the current calendar. */ (prev) => [...prev, event]);
 
     const recurrenceInfo = recurrence
       ? ` (recurring ${recurrence.frequency.toLowerCase()}${recurrence.count ? ` for ${recurrence.count} times` : ""})`
@@ -152,6 +154,7 @@ const getCalendarEvents = defineTool({
     "Retrieve events from the user's calendar for a specific time range",
   inputSchema: GetEventsSchema,
   outputSchema: GetEventsOutputSchema,
+  /** Expand recurring events and return those intersecting the requested range. */
   tool: async ({ startDate, endDate }) => {
     const store = getDefaultStore();
     const allEvents = store.get(eventsAtom);
@@ -162,6 +165,7 @@ const getCalendarEvents = defineTool({
     const expandedEvents = expandAllRecurringEvents(allEvents, start, end);
 
     const filtered = expandedEvents.filter((e) => {
+      // Check for a time overlap with the requested interval.
       const eStart = new Date(e.startDate);
       const eEnd = new Date(e.endDate);
       return eStart < end && eEnd > start;
@@ -169,6 +173,7 @@ const getCalendarEvents = defineTool({
 
     const eventList = filtered
       .map(
+        // Format the event's title and local start time for the tool summary.
         (e) =>
           `${e.title} [${new Date(e.startDate).getHours()}:${String(new Date(e.startDate).getMinutes()).padStart(2, "0")}]`,
       )
@@ -191,11 +196,12 @@ const updateCalendarEvent = defineTool({
     "Update a single existing event. For multiple changes, use batchCalendarUpdate instead.",
   inputSchema: UpdateEventSchema,
   outputSchema: UpdateEventOutputSchema,
+  /** Apply Tambo's patch to an event or its recurring series master. */
   tool: async (patch) => {
     const store = getDefaultStore();
     const allEvents = store.get(eventsAtom);
     const masterId = resolveMasterId(patch.id);
-    const existing = allEvents.find((e) => e.id === masterId);
+    const existing = allEvents.find(/* Find the underlying event by its resolved master ID. */ (e) => e.id === masterId);
 
     if (!existing) {
       return { success: false, message: `Event with ID ${patch.id} not found` };
@@ -209,7 +215,7 @@ const updateCalendarEvent = defineTool({
       description: patch.description ?? existing.description,
       location: patch.location ?? existing.location,
       attendees: patch.attendees
-        ? patch.attendees.map((email) => ({ email }))
+        ? patch.attendees.map(/* Convert the supplied email into an attendee record. */ (email) => ({ email }))
         : existing.attendees,
       color: (patch.color as EventColor) ?? existing.color,
       meetingLinkRequested:
@@ -228,8 +234,8 @@ const updateCalendarEvent = defineTool({
       payload: { before: existing, after: updated },
     };
 
-    applyAction(store, action, (prev) =>
-      prev.map((e) => (e.id === masterId ? updated : e)),
+    applyAction(store, action, /* Apply the updated event to the current calendar. */ (prev) =>
+      prev.map(/* Replace the event whose master ID matches the patch. */ (e) => (e.id === masterId ? updated : e)),
     );
 
     return {
@@ -245,11 +251,12 @@ const deleteCalendarEvent = defineTool({
     "Delete a single event. For multiple changes, use batchCalendarUpdate instead.",
   inputSchema: DeleteEventSchema,
   outputSchema: DeleteEventOutputSchema,
+  /** Remove the event or recurring series identified by Tambo. */
   tool: async ({ id }) => {
     const store = getDefaultStore();
     const allEvents = store.get(eventsAtom);
     const masterId = resolveMasterId(id);
-    const existing = allEvents.find((e) => e.id === masterId);
+    const existing = allEvents.find(/* Find the underlying event by its resolved master ID. */ (e) => e.id === masterId);
 
     if (!existing) {
       return { success: false, message: `Event with ID ${id} not found` };
@@ -263,7 +270,7 @@ const deleteCalendarEvent = defineTool({
       payload: { event: existing },
     };
 
-    applyAction(store, action, (prev) => prev.filter((e) => e.id !== masterId));
+    applyAction(store, action, /* Apply the deletion to the current calendar. */ (prev) => prev.filter(/* Keep events other than the resolved deletion target. */ (e) => e.id !== masterId));
 
     return {
       success: true,
@@ -280,6 +287,7 @@ const batchCalendarUpdate = defineTool({
     "Always use this instead of calling individual tools multiple times.",
   inputSchema: BatchCalendarSchema,
   outputSchema: ReorganizeOutputSchema,
+  /** Validate and apply a batch of Tambo calendar operations. */
   tool: async ({ operations, explanation }) => {
     // Parse the JSON string
     let ops: Array<Record<string, unknown>>;
@@ -338,7 +346,7 @@ const batchCalendarUpdate = defineTool({
         if (!id) continue;
 
         const masterId = resolveMasterId(id);
-        const existing = nextEvents.find((e) => e.id === masterId);
+        const existing = nextEvents.find(/* Find the target event in the state produced by earlier operations in the batch. */ (e) => e.id === masterId);
         if (!existing) continue;
 
         const updated: CalendarEvent = {
@@ -362,13 +370,13 @@ const batchCalendarUpdate = defineTool({
           explanation,
           payload: { before: existing, after: updated },
         });
-        nextEvents = nextEvents.map((e) => (e.id === masterId ? updated : e));
+        nextEvents = nextEvents.map(/* Replace the target event with its patched version in the batch. */ (e) => (e.id === masterId ? updated : e));
       } else if (op === "delete") {
         const id = entry.id as string;
         if (!id) continue;
 
         const masterId = resolveMasterId(id);
-        const existing = nextEvents.find((e) => e.id === masterId);
+        const existing = nextEvents.find(/* Find the event that the batch operation requests to delete. */ (e) => e.id === masterId);
         if (!existing) continue;
 
         calendarActions.push({
@@ -379,7 +387,7 @@ const batchCalendarUpdate = defineTool({
           explanation,
           payload: { event: existing },
         });
-        nextEvents = nextEvents.filter((e) => e.id !== masterId);
+        nextEvents = nextEvents.filter(/* Remove the target without dropping the batch's other events. */ (e) => e.id !== masterId);
       }
     }
 

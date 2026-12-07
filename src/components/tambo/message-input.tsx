@@ -55,6 +55,7 @@ const LazyDictationButton = React.lazy(() => import("./dictation-button"));
 const DictationButton = () => {
   const [isMounted, setIsMounted] = React.useState(false);
 
+  // Enable dictation rendering after the component mounts.
   React.useEffect(() => {
     setIsMounted(true);
   }, []);
@@ -70,6 +71,7 @@ const DictationButton = () => {
   );
 };
 
+/** Provide a safe default for optional callbacks. */
 const noop = () => { };
 
 // Re-export provider interfaces from base
@@ -146,7 +148,7 @@ const MessageInput = React.forwardRef<HTMLFormElement, MessageInputProps>(
               // Styling via data attributes - no render prop needed for drag state
               "data-dragging:border-dashed data-dragging:border-emerald-400",
             )}
-            render={(_props, { elicitation, resolveElicitation }) => (
+            render={/* Show the drag overlay and serve any active elicitation request. */ (_props, { elicitation, resolveElicitation }) => (
               <>
                 {/* Drop overlay styled with CSS, shown via group-data-[dragging] */}
                 <div className="absolute inset-0 rounded-xl bg-emerald-50/90 dark:bg-emerald-950/30 items-center justify-center pointer-events-none z-20 hidden group-data-dragging:flex">
@@ -229,6 +231,7 @@ const MessageInputTextarea = ({
   ...props
 }: MessageInputTextareaProps) => {
   // Resource names are extracted from editor at submit time, no need to track in state
+  /** Accept changes from the editor API while leaving mention extraction to submission. */
   const setResourceNames = React.useCallback(
     (
       resourceNames:
@@ -242,12 +245,14 @@ const MessageInputTextarea = ({
   );
 
   // Icon factories for MCP items (styled layer provides the icons)
+  /** Keep the resource icon configuration stable across renders. */
   const resourceFormatOptions = React.useMemo(
-    () => ({ createMcpIcon: () => <AtSign className="w-4 h-4" /> }),
+    () => ({ /* Draw the icon for an MCP resource mention. */ createMcpIcon: () => <AtSign className="w-4 h-4" /> }),
     [],
   );
+  /** Keep the prompt icon configuration stable across renders. */
   const promptFormatOptions = React.useMemo(
-    () => ({ createMcpIcon: () => <FileText className="w-4 h-4" /> }),
+    () => ({ /* Draw the icon for an MCP prompt mention. */ createMcpIcon: () => <FileText className="w-4 h-4" /> }),
     [],
   );
 
@@ -296,6 +301,7 @@ const MessageInputTextarea = ({
           setPromptSearch,
         },
       ) => {
+        // Connect the rich-text editor to the active thread's input and attachments.
         // Handle image paste - mark as pasted and add to thread
         const handleAddImage = async (file: File) => {
           if (images.length + pendingImagesRef.current >= MAX_IMAGES) {
@@ -319,7 +325,7 @@ const MessageInputTextarea = ({
               selectedMcpPromptData={selectedMcpPromptData}
               editorRef={editorRef}
               setValue={setValue}
-              onComplete={() => setSelectedMcpPromptName(null)}
+              onComplete={/* Clear the selected MCP prompt after processing it. */ () => setSelectedMcpPromptName(null)}
             />
             <TextEditor
               ref={editorRef as React.RefObject<TamboEditor>}
@@ -327,9 +333,11 @@ const MessageInputTextarea = ({
               onChange={setValue}
               onResourceNamesChange={setResourceNames}
               onSubmit={async (e) => {
+                // Submit nonempty editor content and schedule the input reset.
                 const val = value.trim();
                 if (!val) return;
                 void handleSubmit(e);
+                // Clear the input after the submit handler has read it.
                 setTimeout(() => setValue(""), 0);
               }}
               onAddImage={handleAddImage}
@@ -367,6 +375,7 @@ interface McpPromptEffectProps {
   onComplete: () => void;
 }
 
+/** Transfer a fetched MCP prompt into the rich-text editor. */
 const McpPromptEffect: React.FC<McpPromptEffectProps> = ({
   selectedMcpPromptName,
   selectedMcpPromptData,
@@ -374,12 +383,14 @@ const McpPromptEffect: React.FC<McpPromptEffectProps> = ({
   setValue,
   onComplete,
 }) => {
+  // Insert the text of the selected MCP prompt once its data arrives.
   React.useEffect(() => {
     if (selectedMcpPromptData && selectedMcpPromptName) {
       const promptMessages = selectedMcpPromptData?.messages;
       if (promptMessages) {
         const promptText = promptMessages
           .map((msg) => {
+            // Extract the text from a prompt message and skip other content types.
             if (msg.content?.type === "text") {
               return msg.content.text;
             }
@@ -444,10 +455,13 @@ const MessageInputPlainTextarea = ({
           setImageError,
         },
       ) => {
+        // Connect a native textarea to the thread's text and image input.
+        /** Synchronize the native textarea's value with the message draft. */
         const handleChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
           setValue(e.target.value);
         };
 
+        /** Submit on Enter and preserve Shift+Enter for newlines. */
         const handleKeyDown = async (
           e: React.KeyboardEvent<HTMLTextAreaElement>,
         ) => {
@@ -455,11 +469,13 @@ const MessageInputPlainTextarea = ({
             e.preventDefault();
             if (value.trim()) {
               void submitMessage();
+              // Clear the textarea after submission has been initiated.
               setTimeout(() => setValue(""), 0);
             }
           }
         };
 
+        /** Stage pasted images while allowing ordinary text paste. */
         const handlePaste = async (
           e: React.ClipboardEvent<HTMLTextAreaElement>,
         ) => {
@@ -550,7 +566,7 @@ const MessageInputSubmitButton = React.forwardRef<
     <MessageInputBase.SubmitButton
       ref={ref}
       className={buttonClasses}
-      render={(_props, { showCancelButton }) => (
+      render={/* Choose the submit or stop icon for the current input state. */ (_props, { showCancelButton }) => (
         <>
           {children ??
             (showCancelButton ? (
@@ -566,6 +582,7 @@ const MessageInputSubmitButton = React.forwardRef<
 });
 MessageInputSubmitButton.displayName = "MessageInput.SubmitButton";
 
+/** Draw the icon used to open MCP configuration. */
 const MCPIcon = () => {
   return (
     <svg
@@ -626,7 +643,7 @@ const MessageInputMcpConfigButton = React.forwardRef<
         <button
           ref={ref}
           type="button"
-          onClick={() => setIsModalOpen(true)}
+          onClick={/* Open the MCP server settings. */ () => setIsModalOpen(true)}
           className={buttonClasses}
           aria-label="Open MCP Configuration"
           data-slot="message-input-mcp-config"
@@ -637,7 +654,7 @@ const MessageInputMcpConfigButton = React.forwardRef<
       </Tooltip>
       <McpConfigModal
         isOpen={isModalOpen}
-        onClose={() => setIsModalOpen(false)}
+        onClose={/* Close the MCP server settings. */ () => setIsModalOpen(false)}
       />
     </>
   );
@@ -754,7 +771,7 @@ const MessageInputMcpPromptButton = React.forwardRef<
 >(({ ...props }, ref) => {
   return (
     <MessageInputBase.ValueAccess>
-      {({ value, setValue }) => (
+      {/* Let the prompt button read and replace the current input text. */ ({ value, setValue }) => (
         <McpPromptButton
           ref={ref}
           {...props}
@@ -797,6 +814,8 @@ const MessageInputMcpResourceButton = React.forwardRef<
   return (
     <MessageInputBase.ValueAccess>
       {({ value, setValue, editorRef }) => {
+        // Create the resource control with access to the rich editor and plain text.
+        /** Insert a resource mention into the editor or append its text form. */
         const insertResourceReference = (id: string, label: string) => {
           const editor = editorRef.current;
           if (editor) {
@@ -892,6 +911,7 @@ const ImageContextBadge: React.FC<StagedImageState> = ({
     <button
       type="button"
       onClick={(e) => {
+        // Remove the attachment without toggling its preview.
         e.stopPropagation();
         onRemove();
       }}
@@ -931,9 +951,9 @@ const MessageInputStagedImages = React.forwardRef<
         "flex flex-wrap items-center gap-2 pb-2 pt-1 border-b border-border empty:hidden",
         className,
       )}
-      render={(_props, { images }) => (
+      render={/* Render the current staged attachments as preview badges. */ (_props, { images }) => (
         <>
-          {images.map(({ image, ...props }) => (
+          {images.map(/* Render a removable badge for one staged image. */ ({ image, ...props }) => (
             <ImageContextBadge key={image.id} image={image} {...props} />
           ))}
         </>
@@ -991,6 +1011,7 @@ const MessageInputToolbar = React.forwardRef<
       <div className="flex items-center gap-2">
         {/* Left side - everything except submit button */}
         {React.Children.map(children, (child): React.ReactNode => {
+          // Keep the non-submit controls in the left toolbar.
           if (
             React.isValidElement(child) &&
             child.type === MessageInputSubmitButton
@@ -1004,6 +1025,7 @@ const MessageInputToolbar = React.forwardRef<
         <DictationButton />
         {/* Right side - only submit button */}
         {React.Children.map(children, (child): React.ReactNode => {
+          // Keep the submit control in the right toolbar.
           if (
             React.isValidElement(child) &&
             child.type === MessageInputSubmitButton

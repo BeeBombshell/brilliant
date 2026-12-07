@@ -8,6 +8,7 @@ import { NewEventDialog } from "@/components/calendar/NewEventDialog";
 import { EventDetailsDialog } from "@/components/calendar/EventDetailsDialog";
 import { viewAtom } from "@/state/calendarAtoms";
 
+/** Mount the active day, week, or month view inside the calendar shell. */
 export function CalendarRoot() {
   const [view] = useAtom(viewAtom);
 

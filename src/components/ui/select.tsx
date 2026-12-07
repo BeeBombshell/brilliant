@@ -6,12 +6,14 @@ import { Select as SelectPrimitive } from "radix-ui"
 import { cn } from "@/lib/utils"
 import { IconCheck, IconChevronDown, IconChevronUp } from "@tabler/icons-react"
 
+/** Provide the context for a single-value select control. */
 function Select({
   ...props
 }: React.ComponentProps<typeof SelectPrimitive.Root>) {
   return <SelectPrimitive.Root data-slot="select" {...props} />
 }
 
+/** Group related options inside the select menu. */
 function SelectGroup({
   className,
   ...props
@@ -25,12 +27,14 @@ function SelectGroup({
   )
 }
 
+/** Display the selected option or placeholder in the trigger. */
 function SelectValue({
   ...props
 }: React.ComponentProps<typeof SelectPrimitive.Value>) {
   return <SelectPrimitive.Value data-slot="select-value" {...props} />
 }
 
+/** Open the select menu from a sized trigger with a chevron. */
 function SelectTrigger({
   className,
   size = "default",
@@ -57,6 +61,7 @@ function SelectTrigger({
   )
 }
 
+/** Render the select menu in a portal with its option viewport and scroll controls. */
 function SelectContent({
   className,
   children,
@@ -90,6 +95,7 @@ function SelectContent({
   )
 }
 
+/** Label a group of select options. */
 function SelectLabel({
   className,
   ...props
@@ -103,6 +109,7 @@ function SelectLabel({
   )
 }
 
+/** Render an option with an indicator for the selected value. */
 function SelectItem({
   className,
   children,
@@ -127,6 +134,7 @@ function SelectItem({
   )
 }
 
+/** Draw a divider between groups of select options. */
 function SelectSeparator({
   className,
   ...props
@@ -140,6 +148,7 @@ function SelectSeparator({
   )
 }
 
+/** Scroll toward earlier options in the select menu. */
 function SelectScrollUpButton({
   className,
   ...props
@@ -155,6 +164,7 @@ function SelectScrollUpButton({
   )
 }
 
+/** Scroll toward later options in the select menu. */
 function SelectScrollDownButton({
   className,
   ...props

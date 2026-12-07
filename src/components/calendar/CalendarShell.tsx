@@ -38,6 +38,7 @@ import { useCalendarActions } from "@/hooks/useCalendarActions";
 
 const weekOpts = { weekStartsOn: 0 as const };
 
+/** Format the calendar's date range for the full toolbar. */
 function getRangeText(view: CalendarView, date: Date) {
   const fmt = "MMM d, yyyy";
   if (view === "day") return format(date, fmt);
@@ -51,6 +52,7 @@ function getRangeText(view: CalendarView, date: Date) {
   return `${format(start, fmt)} - ${format(end, fmt)}`;
 }
 
+/** Format the date range for the compact toolbar. */
 function getRangeTextShort(view: CalendarView, date: Date) {
   if (view === "day") return format(date, "MMM d");
   if (view === "week") {
@@ -67,6 +69,7 @@ function getRangeTextShort(view: CalendarView, date: Date) {
   return format(date, "MMM yyyy");
 }
 
+/** Render calendar navigation, quick creation, and the active view. */
 export function CalendarShell({ children }: { children: React.ReactNode }) {
   const [view] = useAtom(viewAtom);
   const [selectedDate] = useAtom(selectedDateAtom);
@@ -76,8 +79,10 @@ export function CalendarShell({ children }: { children: React.ReactNode }) {
   const [, setDraft] = useAtom(newEventDraftAtom);
   const { changeView, changeDate, undo, redo } = useCalendarActions();
 
+  /** Jump to today's date. */
   const goToday = () => changeDate(new Date());
 
+  /** Move back by one day, week, or month according to the active view. */
   const goPrevious = () => {
     const current = selectedDate;
     const next =
@@ -89,6 +94,7 @@ export function CalendarShell({ children }: { children: React.ReactNode }) {
     changeDate(next);
   };
 
+  /** Move forward by one day, week, or month according to the active view. */
   const goNext = () => {
     const current = selectedDate;
     const next =
@@ -100,6 +106,7 @@ export function CalendarShell({ children }: { children: React.ReactNode }) {
     changeDate(next);
   };
 
+  /** Open a one-hour event draft starting at the beginning of the current hour. */
   const createQuickEvent = () => {
     const start = new Date();
     start.setMinutes(0, 0, 0);
@@ -200,7 +207,7 @@ export function CalendarShell({ children }: { children: React.ReactNode }) {
               size="sm"
               variant={view === "day" ? "secondary" : "ghost"}
               className={`h-6 sm:h-7 px-2 sm:px-3 text-[11px] sm:text-xs font-medium transition-all ${view === "day" ? "shadow-sm bg-background hover:bg-background" : "hover:bg-transparent hover:text-foreground/80 text-muted-foreground"}`}
-              onClick={() => changeView("day")}
+              onClick={/* Open the day view. */ () => changeView("day")}
             >
               Day
             </Button>
@@ -208,7 +215,7 @@ export function CalendarShell({ children }: { children: React.ReactNode }) {
               size="sm"
               variant={view === "week" ? "secondary" : "ghost"}
               className={`h-6 sm:h-7 px-2 sm:px-3 text-[11px] sm:text-xs font-medium transition-all ${view === "week" ? "shadow-sm bg-background hover:bg-background" : "hover:bg-transparent hover:text-foreground/80 text-muted-foreground"}`}
-              onClick={() => changeView("week")}
+              onClick={/* Open the week view. */ () => changeView("week")}
             >
               Week
             </Button>
@@ -216,7 +223,7 @@ export function CalendarShell({ children }: { children: React.ReactNode }) {
               size="sm"
               variant={view === "month" ? "secondary" : "ghost"}
               className={`h-6 sm:h-7 px-2 sm:px-3 text-[11px] sm:text-xs font-medium transition-all ${view === "month" ? "shadow-sm bg-background hover:bg-background" : "hover:bg-transparent hover:text-foreground/80 text-muted-foreground"}`}
-              onClick={() => changeView("month")}
+              onClick={/* Open the month view. */ () => changeView("month")}
             >
               Month
             </Button>

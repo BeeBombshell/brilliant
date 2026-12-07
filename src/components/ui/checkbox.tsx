@@ -4,6 +4,7 @@ import { Checkbox as CheckboxPrimitive } from "radix-ui"
 import { cn } from "@/lib/utils"
 import { IconCheck } from "@tabler/icons-react"
 
+/** Render the checkbox control with its checked-state indicator. */
 function Checkbox({
   className,
   ...props

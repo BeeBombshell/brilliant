@@ -15,10 +15,12 @@ import { IconCheck, IconChevronDown, IconX } from "@tabler/icons-react"
 
 const Combobox = ComboboxPrimitive.Root
 
+/** Display the combobox's current selection. */
 function ComboboxValue({ ...props }: ComboboxPrimitive.Value.Props) {
   return <ComboboxPrimitive.Value data-slot="combobox-value" {...props} />
 }
 
+/** Open the options popup with a labeled chevron control. */
 function ComboboxTrigger({
   className,
   children,
@@ -36,6 +38,7 @@ function ComboboxTrigger({
   )
 }
 
+/** Clear the combobox value through the built-in clear action. */
 function ComboboxClear({ className, ...props }: ComboboxPrimitive.Clear.Props) {
   return (
     <ComboboxPrimitive.Clear
@@ -49,6 +52,7 @@ function ComboboxClear({ className, ...props }: ComboboxPrimitive.Clear.Props) {
   )
 }
 
+/** Combine the search input with the optional trigger and clear controls. */
 function ComboboxInput({
   className,
   children,
@@ -86,6 +90,7 @@ function ComboboxInput({
   )
 }
 
+/** Position the combobox popup relative to its anchor. */
 function ComboboxContent({
   className,
   side = "bottom",
@@ -120,6 +125,7 @@ function ComboboxContent({
   )
 }
 
+/** Provide the scrollable list that holds the available options. */
 function ComboboxList({ className, ...props }: ComboboxPrimitive.List.Props) {
   return (
     <ComboboxPrimitive.List
@@ -133,6 +139,7 @@ function ComboboxList({ className, ...props }: ComboboxPrimitive.List.Props) {
   )
 }
 
+/** Render a selectable option with its selection indicator. */
 function ComboboxItem({
   className,
   children,
@@ -157,6 +164,7 @@ function ComboboxItem({
   )
 }
 
+/** Group related combobox options. */
 function ComboboxGroup({ className, ...props }: ComboboxPrimitive.Group.Props) {
   return (
     <ComboboxPrimitive.Group
@@ -167,6 +175,7 @@ function ComboboxGroup({ className, ...props }: ComboboxPrimitive.Group.Props) {
   )
 }
 
+/** Label a group of related combobox options. */
 function ComboboxLabel({
   className,
   ...props
@@ -180,12 +189,14 @@ function ComboboxLabel({
   )
 }
 
+/** Provide the collection used by Base UI to render combobox items. */
 function ComboboxCollection({ ...props }: ComboboxPrimitive.Collection.Props) {
   return (
     <ComboboxPrimitive.Collection data-slot="combobox-collection" {...props} />
   )
 }
 
+/** Show feedback when no combobox options match. */
 function ComboboxEmpty({ className, ...props }: ComboboxPrimitive.Empty.Props) {
   return (
     <ComboboxPrimitive.Empty
@@ -196,6 +207,7 @@ function ComboboxEmpty({ className, ...props }: ComboboxPrimitive.Empty.Props) {
   )
 }
 
+/** Draw a divider between groups of options. */
 function ComboboxSeparator({
   className,
   ...props
@@ -209,6 +221,7 @@ function ComboboxSeparator({
   )
 }
 
+/** Lay out the selected-value chips and the adjacent search input. */
 function ComboboxChips({
   className,
   ...props
@@ -223,6 +236,7 @@ function ComboboxChips({
   )
 }
 
+/** Display a selected value with an optional remove control. */
 function ComboboxChip({
   className,
   children,
@@ -254,6 +268,7 @@ function ComboboxChip({
   )
 }
 
+/** Accept search input alongside the selected-value chips. */
 function ComboboxChipsInput({
   className,
   ...props
@@ -270,6 +285,7 @@ function ComboboxChipsInput({
   )
 }
 
+/** Create a stable element reference for anchoring the combobox popup. */
 function useComboboxAnchor() {
   return React.useRef<HTMLDivElement | null>(null)
 }

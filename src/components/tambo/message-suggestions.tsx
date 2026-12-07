@@ -154,6 +154,7 @@ const MessageSuggestionsContent = React.forwardRef<
     const isMac =
       typeof navigator !== "undefined" && navigator.platform.startsWith("Mac");
 
+    /** Accept and submit a suggestion when the assistant and suggestion generator are idle. */
     const submitSuggestion = React.useCallback(
       async (suggestion: Suggestion) => {
         if (isStreaming || isGenerating) return;
@@ -162,6 +163,7 @@ const MessageSuggestionsContent = React.forwardRef<
       [accept, isGenerating, isStreaming],
     );
 
+    /** Provide suggestion state and controls to the child components. */
     const contextValue = React.useMemo(
       () => ({
         suggestions,
@@ -189,6 +191,7 @@ const MessageSuggestionsContent = React.forwardRef<
     useEffect(() => {
       if (!suggestions || suggestions.length === 0) return;
 
+      /** Match a platform-specific shortcut to its numbered suggestion. */
       const handleKeyDown = (event: KeyboardEvent) => {
         const modifierPressed = isMac
           ? event.metaKey && event.altKey
@@ -200,6 +203,7 @@ const MessageSuggestionsContent = React.forwardRef<
             event.preventDefault();
             const suggestionIndex = keyNum - 1;
             void (async () => {
+              // Submit the shortcut's suggestion and report submission errors.
               const suggestion = suggestions[suggestionIndex];
               try {
                 await submitSuggestion(suggestion);
@@ -214,6 +218,7 @@ const MessageSuggestionsContent = React.forwardRef<
       document.addEventListener("keydown", handleKeyDown);
 
       return () => {
+        // Remove the document keyboard listener during cleanup.
         document.removeEventListener("keydown", handleKeyDown);
       };
     }, [suggestions, isMac, submitSuggestion]);
@@ -335,7 +340,7 @@ const MessageSuggestionsList = React.forwardRef<
     >
       <AnimatePresence mode="popLayout">
         {suggestions.length > 0
-          ? suggestions.map((suggestion, index) => (
+          ? suggestions.map(/* Render a suggestion button and its keyboard shortcut tooltip. */ (suggestion, index) => (
             <Tooltip
               key={suggestion.id}
               content={
@@ -368,6 +373,7 @@ const MessageSuggestionsList = React.forwardRef<
                   }),
                 )}
                 onClick={async () => {
+                  // Submit the clicked suggestion while generation is idle.
                   if (!isGenerating && !isStreaming) {
                     try {
                       await submitSuggestion(suggestion);

@@ -9,7 +9,7 @@ import { MultiDayEventsRow } from "@/components/calendar/MultiDayEventsRow";
 import { EventCard } from "@/components/calendar/EventCard";
 import { isMultiDayEvent, groupOverlappingEvents, getEventBlockStyle } from "@/lib/eventLayoutUtils";
 
-const HOURS = Array.from({ length: 24 }, (_, i) => i);
+const HOURS = Array.from({ length: 24 }, /* Use the index as the hour of the day. */ (_, i) => i);
 const minutesInDay = 24 * 60;
 const HOUR_HEIGHT = 96; // 96px per hour (Big Calendar standard)
 const DRAG_THRESHOLD = 5; // pixels - minimum movement to be considered a drag
@@ -23,6 +23,7 @@ type DragColumnCache = {
   }[];
 };
 
+/** Render the week grid and support event creation across its day columns. */
 export function CalendarWeekView() {
   const [selectedDate] = useAtom(selectedDateAtom);
   const [events] = useAtom(expandedEventsAtom);
@@ -44,11 +45,11 @@ export function CalendarWeekView() {
   const dayOfWeek = selectedDate.getDay();
   const weekStart = addDays(selectedDate, -dayOfWeek);
 
-  const days = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
+  const days = Array.from({ length: 7 }, /* Generate the date for each day in the selected week. */ (_, i) => addDays(weekStart, i));
 
   // Auto-scroll to current time on initial mount only
   useEffect(() => {
-    const isTodayInWeek = days.some(day => isToday(day));
+    const isTodayInWeek = days.some(/* Check whether this column represents today's date. */ day => isToday(day));
     if (scrollContainerRef.current && isTodayInWeek && !hasAutoScrolledRef.current) {
       const now = new Date();
       const minutes = now.getHours() * 60 + now.getMinutes();
@@ -61,12 +62,14 @@ export function CalendarWeekView() {
     }
   }, [selectedDate, days]);
 
+  /** Measure the week columns for drag hit testing. */
   const rebuildDragColumnCache = (): DragColumnCache | null => {
     const dayColumnsContainer = dayColumnsRef.current;
     if (!dayColumnsContainer) return null;
 
     const cache = {
       columns: Array.from(dayColumnsContainer.querySelectorAll<HTMLElement>("[data-day-index]")).map((element) => {
+        // Capture the horizontal bounds and time-grid position for a day column.
         const columnRect = element.getBoundingClientRect();
         const columnDayIndex = Number(element.dataset.dayIndex);
         const timeGrid = element.querySelector<HTMLElement>("[data-time-grid]");
@@ -84,8 +87,10 @@ export function CalendarWeekView() {
     return cache;
   };
 
+  /** Bind the starting day column to a pointer-down handler. */
   const handlePointerDown = (dayIndex: number) =>
   ((event: React.PointerEvent<HTMLDivElement>) => {
+    // Capture the pointer and initialize a selection in the starting day column.
     const container = event.currentTarget;
     const rect = container.getBoundingClientRect();
     const y = event.clientY - rect.top + container.scrollTop;
@@ -135,11 +140,12 @@ export function CalendarWeekView() {
     const currentDayIndex = foundDayIndex ?? dragState.currentDayIndex;
 
     // Get the Y position relative to the current day column
-    const currentColumn = columnCache.columns.find((column) => column.dayIndex === currentDayIndex);
+    const currentColumn = columnCache.columns.find(/* Find the cached geometry for the day currently under the pointer. */ (column) => column.dayIndex === currentDayIndex);
     const timeGrid = currentColumn?.timeGrid;
     if (timeGrid) {
       const rect = timeGrid.getBoundingClientRect();
       const y = event.clientY - rect.top + timeGrid.scrollTop;
+      // Update the selection while preserving whether it has crossed the drag threshold.
       setDragState(current => {
         if (!current) return current;
         const isDragging = current.isDragging || Math.abs(y - current.startY) > DRAG_THRESHOLD;
@@ -148,6 +154,7 @@ export function CalendarWeekView() {
     }
   };
 
+  /** Finish the week-grid selection and use its dates and times to open an event draft. */
   const handlePointerUp: React.PointerEventHandler<HTMLDivElement> = (event) => {
     const container = event.currentTarget;
     if (container.hasPointerCapture(event.pointerId)) {
@@ -234,7 +241,7 @@ export function CalendarWeekView() {
           <div className="flex">
             <div className="sticky left-0 z-30 w-12 sm:w-18 flex-none border-b border-r bg-background" />
             <div className="flex flex-1">
-              {days.map((day) => (
+              {days.map(/* Render the date heading for one day column. */ (day) => (
                 <div
                   key={`header-${day.toISOString()}`}
                   className="flex h-10 min-w-[60px] sm:min-w-35 flex-1 items-center justify-center border-b border-r bg-background text-xs font-medium last:border-r-0"
@@ -251,7 +258,7 @@ export function CalendarWeekView() {
           <MultiDayEventsRow
             events={events}
             selectedDate={selectedDate}
-            onEventClick={(id) => setSelectedEventId(id)}
+            onEventClick={/* Open the selected event's details. */ (id) => setSelectedEventId(id)}
           />
         </div>
 
@@ -260,7 +267,7 @@ export function CalendarWeekView() {
           <div className="sticky left-0 z-30 flex w-12 sm:w-18 flex-none flex-col border-r bg-background">
             {/* Empty spacer - hours start below the time grid */}
             <div className="text-right text-xs text-muted-foreground">
-              {HOURS.map((hour, index) => (
+              {HOURS.map(/* Render an hour label in the time gutter. */ (hour, index) => (
                 <div key={hour} className="relative" style={{ height: `${HOUR_HEIGHT}px` }}>
                   {index !== 0 && (
                     <div className="absolute -top-3 right-2 flex h-6 items-center">
@@ -279,6 +286,7 @@ export function CalendarWeekView() {
             ref={dayColumnsRef}
           >
             {days.map((day, index) => {
+              // Lay out the events and drag selection for one day column.
               // Filter to single-day events only (multi-day events are in the row above)
               const dayEvents = events.filter(event => {
                 const start = parseISO(event.startDate);
@@ -348,7 +356,7 @@ export function CalendarWeekView() {
                     onPointerDown={handlePointerDown(index)}
                     onPointerUp={handlePointerUp}
                   >
-                    {HOURS.map((hour, hourIndex) => (
+                    {HOURS.map(/* Render an hour-sized cell in the time grid. */ (hour, hourIndex) => (
                       <div
                         key={hour}
                         className="relative"
@@ -378,6 +386,7 @@ export function CalendarWeekView() {
 
                     {/* Events with overlap support */}
                     {eventColumns.map((column) => {
+                      // Size and position an event card within its overlap column.
                       const event = column.event;
                       const start = parseISO(event.startDate);
                       const end = parseISO(event.endDate);
@@ -393,8 +402,8 @@ export function CalendarWeekView() {
                           key={event.id}
                           event={event}
                           durationMinutes={durationMinutes}
-                          onClick={() => setSelectedEventId(event.id)}
-                          onPointerDown={(e) => e.stopPropagation()}
+                          onClick={/* Open the selected event's details. */ () => setSelectedEventId(event.id)}
+                          onPointerDown={/* Keep interaction with an event card from starting an event-selection drag. */ (e) => e.stopPropagation()}
                           style={{
                             top: blockStyle.top,
                             left: blockStyle.left,
